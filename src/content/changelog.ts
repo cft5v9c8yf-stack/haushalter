@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.4.1',
+    date: '2026-12-10',
+    title: 'Sicherung beim ersten Start',
+    changes: [
+      { area: 'Einrichtung', text: 'Schon beim ersten Start lässt sich eine Sicherung laden, statt alles neu einzurichten, etwa auf einem neuen Gerät oder nach dem Löschen.' },
+    ],
+  },
+  {
     version: '0.4.0',
     date: '2026-12-10',
     title: 'Rückblick und Ziele',

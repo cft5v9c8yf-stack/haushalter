@@ -1,3 +1,4 @@
+import { LoadBackup } from '../more/BackupPage';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useToast } from '../../app/Toast';
@@ -206,6 +207,10 @@ export function SetupPage() {
             <button type="button" className="btn primary wide" onClick={() => go(1)}>
               Einrichtung beginnen
             </button>
+            <p className="hint" style={{ marginTop: 20 }}>
+              Schon eine Sicherung von Haushalter? Dann lädst du sie statt der Einrichtung.
+            </p>
+            <LoadBackup label="Sicherung laden" quiet />
           </>
         )}
 

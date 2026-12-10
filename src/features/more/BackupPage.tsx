@@ -14,30 +14,12 @@ export function BackupPage() {
   const store = useStore();
   const toast = useToast();
   const today = useToday();
-  const navigate = useNavigate();
-  const file = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string | null>(null);
   const count = h.bookings.length;
 
   const download = () => {
     const text = JSON.stringify(makeBackup(h, nowIso(), __APP_VERSION__), null, 2);
     downloadText(`Haushalter-Sicherung-${today}.json`, text, 'application/json');
     toast('Sicherung erstellt');
-  };
-
-  const load = async (f: File) => {
-    setError(null);
-    try {
-      const loaded = readBackup(await f.text());
-      const dates = loaded.bookings.map((b) => b.date).sort();
-      const span = dates.length ? ` mit ${dates.length} Einträgen bis ${formatNumeric(dates.at(-1)!)}` : '';
-      if (!ask(`Sicherung${span} laden? Alles, was jetzt auf diesem Gerät steht, wird dadurch ersetzt.`)) return;
-      await store.replace(loaded);
-      toast('Sicherung geladen');
-      void navigate('/', { replace: true });
-    } catch (e) {
-      setError(e instanceof BackupError ? e.message : 'Die Sicherung ließ sich nicht laden.');
-    }
   };
 
   const deleteAll = async () => {
@@ -67,6 +49,42 @@ export function BackupPage() {
 
       <h2>Sicherung laden</h2>
       <p className="hint">Auf einem neuen Gerät oder nach dem Löschen: Die Sicherung ersetzt alles, was hier steht.</p>
+      <LoadBackup />
+
+      <h2>Alles löschen</h2>
+      <p className="hint">Löscht alle Einträge und Einstellungen auf diesem Gerät. Danach beginnt Haushalter wieder mit der Einrichtung.</p>
+      <button type="button" className="btn wide" onClick={() => void deleteAll()}>
+        Alles auf diesem Gerät löschen
+      </button>
+    </>
+  );
+}
+
+/** Loads a backup file: it replaces everything on this device (also from the first start). */
+export function LoadBackup({ label = 'Sicherung laden', quiet }: { label?: string; quiet?: boolean }) {
+  const store = useStore();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const file = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = async (f: File) => {
+    setError(null);
+    try {
+      const loaded = readBackup(await f.text());
+      const dates = loaded.bookings.map((b) => b.date).sort();
+      const span = dates.length ? ` mit ${dates.length} Einträgen bis ${formatNumeric(dates.at(-1)!)}` : '';
+      if (!ask(`Sicherung${span} laden? Alles, was jetzt auf diesem Gerät steht, wird dadurch ersetzt.`)) return;
+      await store.replace(loaded);
+      // Drafts of the setup or a plan belong to what was there before.
+      for (const k of ['hh:setup', 'hh:plan']) localStorage.removeItem(k);
+      toast('Sicherung geladen');
+      void navigate('/', { replace: true });
+    } catch (e) {
+      setError(e instanceof BackupError ? e.message : 'Die Sicherung ließ sich nicht laden.');
+    }
+  };
+  return (
+    <>
       <input
         ref={file}
         type="file"
@@ -79,16 +97,10 @@ export function BackupPage() {
           if (f) void load(f);
         }}
       />
-      <button type="button" className="btn wide" onClick={() => file.current?.click()}>
-        Sicherung laden
+      <button type="button" className={quiet ? 'btn link' : 'btn wide'} onClick={() => file.current?.click()}>
+        {label}
       </button>
       {error && <p className="field-error">{error}</p>}
-
-      <h2>Alles löschen</h2>
-      <p className="hint">Löscht alle Einträge und Einstellungen auf diesem Gerät. Danach beginnt Haushalter wieder mit der Einrichtung.</p>
-      <button type="button" className="btn wide" onClick={() => void deleteAll()}>
-        Alles auf diesem Gerät löschen
-      </button>
     </>
   );
 }
