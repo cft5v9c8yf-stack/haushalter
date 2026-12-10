@@ -1,0 +1,58 @@
+# Builds the app and publishes it on GitHub Pages at https://cft5v9c8yf-stack.github.io/haushalter/.
+# One-time setup: Settings → Pages → Source: "GitHub Actions".
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The Luther 1912 text (public domain, CC0) for checking every Bible word word for word.
+      - name: Fetch Luther 1912
+        run: |
+          mkdir -p ../lut1912
+          cd ../lut1912
+          npm pack xmlbible-lut1912
+          tar xzf xmlbible-lut1912-*.tgz
+          chmod -R u+rwX package
+          test "$(ls package/text | wc -l)" -gt 60
+      - run: npm test
+        env:
+          LUT1912_DIR: ../lut1912/package/text
+      - run: npm run build
+        env:
+          BASE_PATH: /haushalter/
+      # Pages has no rewrites: unknown paths (e.g. /haushalter/woche) get 404.html, which is the app.
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,44 @@
+# CLAUDE.md – Dauerhafte Regeln für „Haushalter"
+
+Haushalter ist ein christlicher Haushaltsplaner, nur für Andreas, nicht für die Öffentlichkeit. Er ist die Schwester-App von **Henoch** (Repository `cft5v9c8yf-stack/tagzeiten`); Technik, Design und Arbeitsweise kommen von dort. Diese Regeln gelten für jede Zeile Code und jeden Text in der App. Wenn eine Anforderung mit ihnen kollidiert: anhalten und fragen.
+
+## Grundgedanke
+
+Ich verwalte treu, was mir anvertraut ist (1. Kor 4,2). Jeden Monat gilt dieselbe Reihenfolge: **zuerst geben, dann feste Kosten, dann Töpfe, dann zurücklegen.** Kontostand und Buchungen werden bewusst von Hand eingetragen. Es gibt keinen Bankimport und keine KI-Zuordnung.
+
+## Regeln
+
+1. **Keine Leistungsmechanik:** keine Serien, keine Punkte, keine Abzeichen, keine Ranglisten.
+2. **Kein Rot für Geld:** Rubrik-Rot (`--rubric`) nur für Schrittnummern. Ein überzogener Topf zeigt neutral „x € über dem Plan“, in Grau. Kein Schuldgefühl in Texten.
+3. **Anrede du, Ton nüchtern und warm.** Keine Emojis, kein Motivationsvokabular.
+4. **Knöpfe sagen, was passiert:** „Januar freigeben“, nicht „Fertig“.
+5. **Fürwörter für Gott groß.** Bibeltexte nur wörtlich nach Luther 1912 (`src/content/verses.ts`, geprüft von `verses.source.test.ts` gegen das Paket `xmlbible-lut1912`). Geistliche Texte schreibt Claude nicht selbst; wo einer fehlt, steht `[TEXT VON ANDREAS: …]`.
+6. **Lokal zuerst:** alles in IndexedDB, keine Verbindung nach außen, keine Analytik, keine Tracker, keine Fremdskripte. Schriften lokal über `@fontsource`. Jederzeit vollständige Sicherung als JSON-Datei, Laden einer Sicherung und vollständiges Löschen.
+7. **Format festlegen:** Der Datenbankname `haushalter` (`src/data/db.ts`) und das Sicherungsformat `haushalter` (`BACKUP_FORMAT` in `src/domain/backup.ts`) werden nie umbenannt. Sonst findet die App die Einträge und alte Sicherungen nicht mehr. Neue Felder nur so, dass alte Daten gültig bleiben; ein neues Datenbankschema bekommt eine neue Dexie-Version mit Übernahme.
+8. **Oberfläche vollständig auf Deutsch**, Code, Bezeichner und Kommentare auf Englisch.
+
+## Rechenregeln (der Kern, hier dürfen keine Fehler passieren)
+
+- **Beträge immer in Cent als ganze Zahlen** speichern und rechnen (`src/domain/money.ts`). Angezeigt wird deutsch: `1.234,56 €`.
+- **Zwei Kassen:** Konto und Geldbeutel. **Abheben ist eine Umbuchung** vom Konto in den Geldbeutel, keine Ausgabe.
+- **Rest im Topf = Plan + Mitgenommenes − Ausgaben im Monat.** Immer berechnet, nie gespeichert (`src/domain/ledger.ts`).
+- **Feste Kosten** sind Vorlagen; jeden Monat entsteht pro Vorlage ein offener Posten. Erst die Bestätigung zieht den Betrag vom Konto ab.
+- **Prüfsumme:** Konto + Geldbeutel = Zurückgelegtes (Sparziele + Rücklage) + Reste in den Töpfen + offene feste Kosten + noch nicht gegebene Spende + noch nicht Verteiltes. Die letzten beiden sind in einem geplanten Monat normalerweise 0 (die Spende wird beim Freigeben gegeben); noch nicht Verteiltes entsteht durch Einnahmen im Monat und wird beim Abschluss zu „Für … zu verteilen“. Beide Seiten werden unabhängig berechnet; der Abschluss prüft sie.
+- **Ein abgeschlossener Monat ist gesperrt.** Nachträge kommen als Eintrag (Ausgleich) in den neuen Monat. Eine Differenz beim Abgleich wird als Ausgleich unter „Unvorhergesehenes“ gebucht.
+- **Überzogener Topf beim Abschluss:** wird aus dem Geld des neuen Monats ausgeglichen, nicht als Schuld mitgenommen.
+- **Durchschnitte** nur aus abgeschlossenen Monaten (Standard: die letzten drei).
+- **Woche** von Montag bis Sonntag. Pro Woche = Rest ÷ verbleibende Tage im Monat (heute mitgezählt) × 7, auf ganze Euro gerundet, mit „≈“.
+- **Sparziel:** Zieldatum ist ein Monat; das Geld soll zu dessen Beginn da sein („bis Juli“: Raten bis Juni). Nötige Rate auf ganze Euro aufgerundet.
+- **Spenden** sind kein Ausgabetopf: am Monatsanfang zuerst gegeben (beim Freigeben gebucht), im Rückblick getrennt als „Gegeben“.
+- Die Tests in `src/domain/rules.test.ts` spielen das Beispiel des Konzepts (Oktober bis Januar) mit den echten Funktionen durch. Sie müssen immer alle aufgehen.
+
+## Arbeitsweise in Claude-Sitzungen
+
+- **Veröffentlicht wird von `main`** über GitHub Pages (`.github/workflows/pages.yml`) unter https://cft5v9c8yf-stack.github.io/haushalter/. Die erste Fassung (Etappen 1 bis 4, 10./11.12.2026) wurde auf Andreas’ Wunsch direkt auf `main` gebaut. Ab jetzt: Arbeit auf einem Arbeitszweig, live geht es über einen PR nach `main`, den Andreas freigibt.
+- **Vor jedem Push:** `npx vitest run` und `npm run build` (prüft auch die Typen). Schlägt etwas fehl, wird nicht gepusht. Für die Bibelworte zusätzlich mit `LUT1912_DIR` (siehe `verses.source.test.ts`).
+- **Jede sichtbare Änderung bekommt eine Version:** Nummer in `package.json` und `package-lock.json` anheben, Eintrag oben in `src/content/changelog.ts`, in den Worten der App. Commit-Titel auf Deutsch, mit der Version in Klammern, z. B. „Woche: Summe der Woche (0.5.1)“.
+- **Vorschau als Artefakt:** `npm run build:demo` baut `dist-demo/haushalter-vorschau.html` (eine Datei, mit den Beispielzahlen des Konzepts). Sie liegt unter https://claude.ai/artifact/ (Adresse in `README.md`).
+- **App-Symbol:** Quelle `scripts/icon.svg` und `scripts/icon-maskable.svg`, die PNG-Größen erzeugt `node scripts/icons.mjs`.
+- **Andreas arbeitet nur mit iPad Pro und iPhone**, ohne lokale Installation. Alles läuft über Claude und GitHub.
+- **Kleine Diffs:** keine Datei als Ganzes neu formatieren.
+- **Offene Punkte und Wünsche** stehen in `docs/backlog.md`.

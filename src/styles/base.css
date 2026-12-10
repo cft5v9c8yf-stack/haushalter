@@ -1,0 +1,442 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  scroll-padding-top: var(--safe-top);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  /* iOS home-screen apps with a translucent status bar report a viewport that is
+     short by the status bar. On pages shorter than the screen (Mehr) the
+     fixed tab bar then floats above the bottom edge. Never let a page be shorter. */
+  min-height: calc(100% + var(--safe-top) + 1px);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* Links never underlined: gold from Luther's rose; inside running text also bold,
+   so they do not depend on colour alone. */
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+p a,
+li > a:only-child:not([class]),
+dd a:not([class]) {
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: calc(var(--safe-top) + 8px);
+  z-index: 30;
+  padding: 6px 12px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  font-family: var(--sans);
+  font-weight: 600;
+  /* Fully above the screen, also behind a translucent status bar. */
+  transform: translateY(calc(-100% - var(--safe-top) - 16px));
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* Layout */
+.wrap {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  /* At least one screen high, so the solas close the page just above the bar. */
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh + var(--safe-top));
+  padding: var(--safe-top) calc(var(--gutter) + var(--safe-right))
+    calc(var(--tabbar-height) + var(--safe-bottom) + 48px) calc(var(--gutter) + var(--safe-left));
+}
+
+/* The four solas: a quiet colophon at the end of "Mehr" */
+.wrap > main {
+  flex: 1 0 auto;
+}
+.solas {
+  margin: 40px 0 -20px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 0.75rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  line-height: 1.7;
+  color: var(--gold);
+  text-wrap: balance;
+}
+.solas span {
+  white-space: nowrap;
+}
+
+/* The head of every page: (back) title ... search, and one quiet line under it. */
+header.top {
+  padding: 14px 0 4px;
+}
+header.top .top-row {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+header.top .top-back {
+  display: inline-flex;
+  margin-right: 4px;
+  flex: none;
+  align-items: center;
+}
+header.top .top-back:empty {
+  display: none;
+}
+header.top .top-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+header.top .top-line {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+header.top .top-line a {
+  color: var(--accent);
+  font-weight: 600;
+  margin-left: 8px;
+  text-decoration: none;
+}
+
+/* Typography */
+h2 {
+  font-size: 1.45rem;
+  line-height: 1.25;
+  font-weight: 600;
+  margin: 26px 0 6px;
+}
+h3 {
+  font-size: 1.08rem;
+  font-weight: 600;
+  margin: 22px 0 6px;
+}
+p {
+  margin: 0 0 10px;
+}
+.sans {
+  font-family: var(--sans);
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.88rem;
+}
+.rubric {
+  font-style: italic;
+  color: var(--rubric);
+  font-size: 0.93rem;
+}
+.empty {
+  color: var(--muted);
+  font-style: italic;
+  padding: 16px 0;
+}
+
+/* Surfaces */
+.panel {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  padding: var(--card-pad);
+  margin: 12px 0;
+}
+
+/* Buttons */
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--control-line);
+  background: var(--sheet);
+  border-radius: var(--radius-control);
+  padding: 8px 14px;
+  min-height: 44px;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+/* The third step after the filled and the outlined button: text only, still a button. */
+.btn.quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--link);
+}
+.btn:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+/* Segmented control: a quiet capsule; the chosen option in the gold of the rose */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--sheet);
+  margin: 6px 0 12px;
+}
+.seg button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 6px 14px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+  color: var(--muted);
+}
+.seg button[aria-pressed='true'],
+.seg button[aria-selected='true'] {
+  background: var(--gold-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+/* Many options: equal cells in a rounded panel, two per row on the phone, one row when there is room. */
+.seg.seg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  border-radius: var(--radius-card);
+}
+.seg.seg-grid button {
+  border-radius: var(--radius-s);
+  padding: 6px 8px;
+  text-align: center;
+}
+@media (min-width: 560px) {
+  .seg.seg-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .seg.seg-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Bottom navigation: a capsule of glass that floats above the page. The page
+   shows through it, blurred; the chosen section sits in a lens with a fine
+   gold edge. */
+nav.tabs {
+  position: fixed;
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  bottom: max(10px, calc(var(--safe-bottom) - 6px));
+  z-index: 10;
+  margin: 0 auto;
+  max-width: calc(var(--content-width) - 24px);
+  border-radius: 30px;
+  background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  -webkit-backdrop-filter: blur(7px) saturate(190%) brightness(1.04);
+  backdrop-filter: blur(7px) saturate(190%) brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-shine),
+    0 10px 30px var(--glass-shadow),
+    0 2px 6px var(--glass-shadow);
+}
+/* While a field is written in, the bar steps aside (src/app/useTyping.ts): on the
+   phone it would float above the keyboard, over the text. */
+html.is-typing nav.tabs {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+html.is-typing {
+  --tabbar-height: 0px;
+}
+/* Without blur the glass would be hard to read over text: then it is opaque. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  nav.tabs {
+    background: var(--sheet);
+  }
+}
+/* The light that falls on the glass from above. */
+nav.tabs::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 60% at 50% -10%, var(--glass-shine), transparent 60%);
+  opacity: 0.6;
+}
+nav.tabs ul {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: grid;
+  /* Five sections of equal width. */
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+nav.tabs li {
+  min-width: 0;
+}
+nav.tabs a {
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0 7px;
+  border-radius: 24px;
+  text-decoration: none;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+/* One size for every icon, the rose included. */
+nav.tabs .tab-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+nav.tabs .tab-icon svg {
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+nav.tabs a[aria-current='page'] {
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--lens-top), var(--lens-bottom));
+  box-shadow:
+    inset 0 1px 0 var(--lens-edge),
+    0 0 0 1.5px var(--gold),
+    0 4px 12px var(--glass-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Status */
+.loading {
+  padding: 60px var(--gutter);
+  text-align: center;
+  color: var(--muted);
+  font-style: italic;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 10px);
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--gutter));
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  padding: 7px 14px;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+  z-index: 20;
+}
+.toast.show {
+  opacity: 0.94;
+}
+
+.demo-banner {
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-radius: var(--radius-s);
+  padding: 8px 12px;
+  margin: 4px 0 8px;
+}
+
+.update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  background: var(--accent-soft);
+  border-radius: var(--radius-s);
+  padding: 8px 12px;
+  margin: 4px 0 8px;
+}
