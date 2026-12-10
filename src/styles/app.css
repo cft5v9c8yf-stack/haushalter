@@ -893,3 +893,7 @@ header.top .top-line:empty {
 nav.tabs .tab-icon .flow-icon {
   color: inherit;
 }
+/* A link that looks like a button keeps the button's colours, not the gold of links. */
+a.btn:not(.primary):not(.quiet):not(.link) {
+  color: var(--ink);
+}

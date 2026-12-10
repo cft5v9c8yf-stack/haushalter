@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import { screen, waitFor, fireEvent } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup } from '@testing-library/react';
+import { exampleDecember10 } from '../../domain/example';
+import { renderPage } from '../../test/render';
+import { TodayPage } from './TodayPage';
+import { EntryPage } from '../entry/EntryPage';
+import { loadHousehold } from '../../data/db';
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-10T10:00:00'));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const routes = [
+  { path: '/', element: <TodayPage /> },
+  { path: '/eintragen', element: <EntryPage /> },
+];
+
+describe('Heute', () => {
+  it('shows the sums of the concept', async () => {
+    await renderPage(exampleDecember10(), '/', routes);
+    expect(await screen.findByText('647,00 €')).toBeTruthy();
+    expect(screen.getByText('1.680,60 €')).toBeTruthy();
+    expect(screen.getByText('46,40 €')).toBeTruthy();
+    expect(screen.getByText('Spenden · 300 €')).toBeTruthy();
+    expect(screen.getByText('Am 1. Dezember zuerst gegeben')).toBeTruthy();
+    expect(screen.getByText('2 Lastschriften am 15.')).toBeTruthy();
+    expect(screen.getByText('100,00 € · bestätigen, wenn abgebucht')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ausgabe eintragen' })).toBeTruthy();
+  });
+});
+
+describe('Eintragen', () => {
+  it('needs three taps: amount, pot, enter', async () => {
+    const start = exampleDecember10();
+    const { db } = await renderPage(start, '/eintragen', routes);
+    const amount = await screen.findByLabelText('Betrag');
+    const submit = screen.getByRole('button', { name: 'Ausgabe eintragen' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(amount, { target: { value: '23,80' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lebensmittel' }));
+    expect(screen.getByText(/Im Topf Lebensmittel sind noch 288,00 €, danach 264,20 €/)).toBeTruthy();
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    await waitFor(async () => {
+      const h = await loadHousehold(db);
+      const lm = h!.pots.find((p) => p.name === 'Lebensmittel')!.id;
+      const known = new Set(start.bookings.map((x) => x.id));
+      const b = h!.bookings.filter((x) => !known.has(x.id));
+      expect(b).toHaveLength(1);
+      expect(b[0]!.amount).toBe(2380);
+      expect([b[0]!.till, b[0]!.potId, b[0]!.kind, b[0]!.date]).toEqual(['cash', lm, 'expense', '2026-12-10']);
+    });
+  });
+
+  it('changes the button for income and withdrawal, and offers no pot there', async () => {
+    await renderPage(exampleDecember10(), '/eintragen', routes);
+    fireEvent.click(await screen.findByRole('button', { name: 'Einnahme' }));
+    expect(screen.getByRole('button', { name: 'Einnahme eintragen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Lebensmittel' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Abheben' }));
+    expect(screen.getByRole('button', { name: 'Abhebung eintragen' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Bezahlt mit' })).toBeNull();
+  });
+});

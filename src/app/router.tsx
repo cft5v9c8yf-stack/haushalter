@@ -20,15 +20,13 @@ import { AboutPage } from '../features/more/AboutPage';
 import { SetupPage } from '../features/setup/SetupPage';
 
 const IS_DEMO = import.meta.env.MODE === 'demo';
-/** The setup comes in stage 2; until then the gate stays open. */
-const SETUP_READY = false;
 if (IS_DEMO && !location.hash) location.hash = '#/';
 
 /** Until the setup is done, every way leads to it. */
 function SetupGate() {
   const h = useHousehold();
   const { pathname } = useLocation();
-  if (SETUP_READY && !h.settings.setupDone && pathname !== SETUP_PATH) return <Navigate to={SETUP_PATH} replace />;
+  if (!h.settings.setupDone && pathname !== SETUP_PATH) return <Navigate to={SETUP_PATH} replace />;
   return <Outlet />;
 }
 
