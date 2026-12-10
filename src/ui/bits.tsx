@@ -71,6 +71,7 @@ export function AmountField({
   id: givenId,
   hideLabel,
   narrow,
+  emptyIsZero,
 }: {
   label: string;
   cents: Cents | null;
@@ -82,6 +83,8 @@ export function AmountField({
   id?: string;
   hideLabel?: boolean;
   narrow?: boolean;
+  /** The caller keeps 0 for an empty field: don't write "0,00" back while it is being cleared. */
+  emptyIsZero?: boolean;
 }) {
   const autoId = useId();
   const id = givenId ?? autoId;
@@ -89,11 +92,12 @@ export function AmountField({
   const last = useRef<Cents | null>(cents);
   // Follow changes from outside (e.g. "Durchschnitt übernehmen"), not our own typing.
   useEffect(() => {
-    if (cents !== last.current) {
+    const mine = last.current === null && emptyIsZero ? 0 : last.current;
+    if (cents !== mine) {
       last.current = cents;
       setText(cents === null ? '' : toInputValue(cents));
     }
-  }, [cents]);
+  }, [cents, emptyIsZero]);
   const invalid = text.trim() !== '' && parseEuro(text, { allowNegative }) === null;
   return (
     <div className="field">

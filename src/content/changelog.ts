@@ -13,6 +13,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.3.0',
+    date: '2026-12-10',
+    title: 'Woche und Monat',
+    changes: [
+      { area: 'Woche', text: 'Die Woche zeigt für jeden Topf, was noch da ist und was davon etwa auf eine Woche kommt, dazu alles, was in dieser Woche eingetragen wurde. Frühere Wochen lassen sich durchblättern.' },
+      { area: 'Feste Kosten', text: 'Die festen Kosten des Monats mit ihrem Tag. Eine Lastschrift bestätigst du, wenn sie abgebucht ist, auch mit einem anderen Betrag; erst dann geht sie vom Konto ab. Feste Ausgaben legst du hier an und änderst sie.' },
+      { area: 'Abschluss', text: 'Am Monatsende gleichst du Konto und Geldbeutel ab und entscheidest für jeden Topf, ob der Rest mitgeht oder zurückgelegt wird. Ein Unterschied wird unter Unvorhergesehenes ausgeglichen.' },
+      { area: 'Planen', text: 'Der neue Monat wird in seiner Reihenfolge geplant: zuerst geben, dann feste Kosten, dann die Töpfe mit ihrem Durchschnitt, dann zurücklegen. Freigegeben wird er, wenn nichts mehr frei ist.' },
+    ],
+  },
+  {
     version: '0.2.0',
     date: '2026-12-10',
     title: 'Der Alltag',
