@@ -7,6 +7,7 @@ Ein ehrlicher Überblick über das anvertraute Geld, vor allem über die Barausg
 Jeden Monat dieselbe Reihenfolge: zuerst geben, dann feste Kosten, dann Töpfe, dann zurücklegen. Alles bleibt auf dem Gerät (IndexedDB); keine Verbindung nach außen.
 
 - App: https://cft5v9c8yf-stack.github.io/haushalter/ (GitHub Pages, aus `main`)
+- Vorschau mit den Zahlen des Konzepts: https://claude.ai/artifact/JW1gmvTy9gvB2WT2nT2SCh
 - Regeln und Arbeitsweise: [`CLAUDE.md`](CLAUDE.md)
 - Offene Punkte: [`docs/backlog.md`](docs/backlog.md)
 

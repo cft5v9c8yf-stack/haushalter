@@ -1,3 +1,4 @@
+import { ask } from '../../app/ask';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useAct } from '../../app/useAct';
@@ -72,7 +73,7 @@ export function MonthPage() {
 
   const close = async () => {
     if (!preview || preview.blockers.length > 0) return;
-    if (!window.confirm(`${monthName(month.id)} abschließen? Danach lässt er sich nicht mehr ändern.`)) return;
+    if (!ask(`${monthName(month.id)} abschließen? Danach lässt er sich nicht mehr ändern.`)) return;
     const ok = await act(
       (x) => closeMonth(x, { actual: { account: actual.account!, cash: actual.cash! }, leftovers, date }, nowIso()),
       `${monthName(month.id)} abgeschlossen`,

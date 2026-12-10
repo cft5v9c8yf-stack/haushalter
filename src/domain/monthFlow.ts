@@ -82,6 +82,18 @@ function adjustmentBookings(h: Household, month: Month, input: CloseInput, now: 
   return out;
 }
 
+/**
+ * Reconciles during the month: when the wallet or the account is not what the
+ * app shows, the difference is booked as an adjustment in the pot for the
+ * unforeseen, as at the close.
+ */
+export function reconcile(h: Household, actual: { account: Cents; cash: Cents }, date: IsoDate, now: string): Household {
+  const month = openMonth(h);
+  if (!month) throw new RuleError('Gerade ist kein Monat offen.');
+  const adjustments = adjustmentBookings(h, month, { actual, leftovers: {}, date }, now);
+  return adjustments.length ? { ...h, bookings: [...h.bookings, ...adjustments] } : h;
+}
+
 /** What closing the open month with these choices would give, without changing anything. */
 export function previewClose(h: Household, input: CloseInput, now = ''): ClosePreview {
   const month = openMonth(h);

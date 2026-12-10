@@ -704,6 +704,8 @@ select.input {
 }
 .chart-col .chart-label {
   margin-top: 5px;
+  height: 16px;
+  line-height: 16px;
 }
 .chart-plan {
   position: absolute;
@@ -755,7 +757,8 @@ select.input {
 }
 .more-tile {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 1fr;
+  justify-items: start;
   align-content: start;
   align-items: center;
   column-gap: 10px;
@@ -964,4 +967,20 @@ a.btn:not(.primary):not(.quiet):not(.link) {
 .plan-row .field {
   margin: 0;
   flex: none;
+}
+
+/* ------------------------------------------------------------ details and review */
+.big-sum-of {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.compact-select {
+  width: auto;
+  padding: 4px 28px 4px 10px;
+  min-height: 34px;
+  font-size: 0.9rem;
+}
+.table td.over {
+  color: var(--muted);
 }

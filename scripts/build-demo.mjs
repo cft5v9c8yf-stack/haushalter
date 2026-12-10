@@ -30,6 +30,7 @@ const out = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Haushalter – Vorschau</title>
+<meta name="claude:search" content="Vorschau der App Haushalter, eines christlichen Haushaltsplaners mit Töpfen, festen Kosten, Sparzielen und Monatsabschluss. Man trägt Ausgaben ein, sieht die Woche und plant den nächsten Monat. Papierfarbener Grund, dunkelblau und gold, wie eine Handy-App. Auch: Budget-App, Haushaltsbuch, Umschlagmethode.">
 <meta name="description" content="Treu verwalten, was anvertraut ist">
 <script>${themeScript}</script>
 <style>${css}</style>

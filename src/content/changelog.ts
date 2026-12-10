@@ -13,6 +13,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.4.0',
+    date: '2026-12-10',
+    title: 'Rückblick und Ziele',
+    changes: [
+      { area: 'Topf', text: 'Jeder Topf hat seine Seite: was noch da ist, die letzten sechs Monate mit der Linie des Plans, der Durchschnitt und alle Einträge des Monats. Name, Plan und Reihenfolge lassen sich dort ändern.' },
+      { area: 'Sparziel', text: 'Ein Sparziel zeigt, was zurückgelegt ist, was noch fehlt, wie viele Monate bleiben und was dafür im Monat nötig ist. Du kannst einen Betrag zurücklegen, Geld zurücknehmen und das Ziel ändern.' },
+      { area: 'Rückblick', text: 'Der Rückblick zeigt über drei Monate, sechs Monate oder das Jahr, was jeder Topf gebraucht hat, und was im Jahr gegeben wurde, mit einer Liste zum Herunterladen für die Steuererklärung.' },
+      { area: 'Mehr', text: 'Unter Mehr: feste Kosten, Rückblick, Töpfe und Ziele, der Kontostand mit der Prüfsumme und dem Abgleich, Sichern und Laden, alles löschen, die Darstellung hell oder dunkel und was neu ist.' },
+    ],
+  },
+  {
     version: '0.3.0',
     date: '2026-12-10',
     title: 'Woche und Monat',

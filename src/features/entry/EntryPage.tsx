@@ -1,5 +1,6 @@
+import { ask } from '../../app/ask';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useAct } from '../../app/useAct';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
@@ -40,7 +41,9 @@ export function EntryPage() {
   const [kind, setKind] = useState<BookingKind>(editing?.kind ?? 'expense');
   const [amount, setAmount] = useState<Cents | null>(editing ? editing.amount : null);
   const [till, setTill] = useState<Till>(editing?.till ?? 'cash');
-  const [potId, setPotId] = useState<string | undefined>(editing?.potId);
+  // From a pot's page the pot comes along preselected.
+  const passed = (useLocation().state as { potId?: string } | null)?.potId;
+  const [potId, setPotId] = useState<string | undefined>(editing?.potId ?? passed);
   const [note, setNote] = useState(editing?.note ?? '');
   const [date, setDate] = useState(editing?.date ?? today);
   const [busy, setBusy] = useState(false);
@@ -212,7 +215,7 @@ export function EntryPage() {
                 type="button"
                 className="btn"
                 onClick={async () => {
-                  if (!window.confirm('Diesen Eintrag löschen?')) return;
+                  if (!ask('Diesen Eintrag löschen?')) return;
                   if (await act((x) => deleteBooking(x, editing.id), 'Gelöscht')) void navigate(-1);
                 }}
               >
