@@ -241,6 +241,65 @@ button.link-like {
 }
 
 /* ------------------------------------------------------------ pots and bars */
+.pot-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+.pot-tile {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  min-height: 132px;
+  border-radius: var(--radius-m);
+  background: var(--warm-soft);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  text-decoration: none;
+}
+.pot-tile-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--tile-fill);
+  transition: height 0.3s ease;
+}
+.pot-tile-text {
+  position: relative;
+  min-height: 132px;
+  box-sizing: border-box;
+  padding: 12px 12px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pot-tile-name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.pot-tile-rest {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+.pot-tile-budget {
+  display: block;
+  font-size: 0.9rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pot-tile-fill {
+    transition: none;
+  }
+}
 .pot-line {
   display: block;
   padding: 9px 0;

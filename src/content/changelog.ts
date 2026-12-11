@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-11',
+    title: 'Töpfe als Kacheln',
+    changes: [
+      { area: 'Heute', text: 'Die Töpfe stehen als Kacheln nebeneinander. Gefüllt ist, was noch drin ist; mit jeder Ausgabe sinkt der Stand. Ein Tipp öffnet den Topf.' },
+    ],
+  },
+  {
     version: '0.9.0',
     date: '2026-12-11',
     title: 'Erstattungen',

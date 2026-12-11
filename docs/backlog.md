@@ -16,6 +16,7 @@ Offene Punkte und Wünsche, die noch warten. Neues oben.
 
 ## Erledigt
 
+- 0.10.0 (11.12.2026): Töpfe auf „Heute“ als Kacheln, gefüllt mit dem Rest (Entwurf: https://claude.ai/artifact/XhJMxBipvRftu977gFnZMZ).
 - 0.9.0 (11.12.2026): Erstattungen gehen in den Topf zurück, aus dem ausgegeben wurde (Eintrag `refund`).
 - 0.8.1 (11.12.2026): Gebet vor der Planung von Andreas (Ignaz Franz, Augustinus).
 - 0.8.0 (11.12.2026): Erwartete Einnahmen beim Planen (in der Prüfsumme, bis sie eingehen; Unterschied bleibt unverteilt; streichen, wenn sie nicht kommt), Hinweis bei Sparzielen unter null.

@@ -23,7 +23,7 @@ import { nextToPlan } from '../../domain/monthFlow';
 
 import { Icon, IconDisc } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
-import { PotLine } from '../pots/PotLine';
+import { PotTile } from '../pots/PotTile';
 import { CASH_KEY, tillRows } from '../month/tills';
 
 export function TodayPage() {
@@ -190,7 +190,11 @@ export function TodayPage() {
         {noPots ? (
           <p className="list-empty">Noch kein Topf angelegt.</p>
         ) : (
-          pots.map((p) => <PotLine key={p.id} name={p.name} rest={potRest(h, month, p.id)} budget={potBudget(month, p.id)} />)
+          <div className="pot-tiles">
+            {pots.map((p) => (
+              <PotTile key={p.id} to={`/toepfe/${p.id}`} name={p.name} rest={potRest(h, month, p.id)} budget={potBudget(month, p.id)} />
+            ))}
+          </div>
         )}
       </section>
 
