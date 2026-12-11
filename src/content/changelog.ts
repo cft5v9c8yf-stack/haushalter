@@ -18,6 +18,7 @@ export const CHANGELOG: readonly Release[] = [
     title: 'Töpfe als Kacheln',
     changes: [
       { area: 'Heute', text: 'Die Töpfe stehen als Kacheln nebeneinander. Gefüllt ist, was noch drin ist; mit jeder Ausgabe sinkt der Stand. Ein Tipp öffnet den Topf. Ab fünf Töpfen stehen drei nebeneinander und werden niedriger, damit „Heute“ kurz bleibt.' },
+      { area: 'Heute', text: 'Mit dem Symbol oben rechts in „Töpfe“ ordnest du die Kacheln direkt auf „Heute“ an: an ihren Platz ziehen, breit oder schmal stellen, von „Heute“ lösen und wieder anheften.' },
       { area: 'Töpfe', text: 'Unter „Topf ändern“ legst du fest, ob ein Topf an „Heute“ angeheftet ist und ob seine Kachel schmal oder breit ist. Bleibt am Ende einer Reihe Platz, wird die letzte Kachel von selbst breiter. Nicht angeheftete Töpfe stehen unter „Alle Töpfe“ und zählen weiter mit.' },
     ],
   },

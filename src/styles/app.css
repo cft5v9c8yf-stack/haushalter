@@ -295,6 +295,67 @@ button.link-like {
   display: block;
   font-size: 0.9rem;
 }
+.card-head button.text-link {
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--link);
+}
+.card-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: -10px;
+}
+/* Arranging the tiles on Heute: drag a tile, its tools sit in its corner. */
+.pot-tile-slot {
+  position: relative;
+  display: flex;
+}
+button.pot-tile.is-arranged {
+  appearance: none;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border: 1.5px dashed var(--icon-gold);
+}
+button.pot-tile.is-dragging {
+  cursor: grabbing;
+  transform: scale(1.04);
+  box-shadow: 0 8px 22px var(--glass-shadow);
+  z-index: 2;
+}
+.pot-tile-tools {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+.pot-tile-tools button {
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+}
+.pot-tiles.many .pot-tile-tools button {
+  width: 30px;
+  height: 30px;
+}
+
 /* Five pots and more: three to a row and lower, so Heute stays short. */
 .pot-tiles.many {
   grid-template-columns: repeat(3, minmax(0, 1fr));

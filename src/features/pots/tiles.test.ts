@@ -41,3 +41,17 @@ describe('pinning a pot to Heute', () => {
     expect(() => setPotTile(h, goal.id, { pinned: false, wide: false })).toThrow(RuleError);
   });
 });
+
+import { reorderPots } from '../../domain/actions';
+import { monthlyPots } from '../../domain/ledger';
+
+describe('arranging the tiles', () => {
+  it('puts the pots in the new order and leaves the others where they are', () => {
+    const h = exampleDecember10();
+    const before = monthlyPots(h).map((p) => p.name);
+    const ids = monthlyPots(h).map((p) => p.id);
+    const moved = reorderPots(h, [ids[2]!, ids[0]!, ids[1]!]);
+    expect(monthlyPots(moved).map((p) => p.name)).toEqual([before[2], before[0], before[1], ...before.slice(3)]);
+    expect(moved.pots.filter((p) => p.kind !== 'monthly')).toEqual(h.pots.filter((p) => p.kind !== 'monthly'));
+  });
+});

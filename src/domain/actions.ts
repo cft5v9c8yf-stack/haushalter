@@ -320,6 +320,20 @@ export function updatePot(h: Household, id: string, input: Omit<PotInput, 'kind'
   return { ...h, pots: h.pots.map((p) => (p.id === id ? changed : p)) };
 }
 
+/**
+ * Puts the given pots in this order (as arranged on Heute). They take the
+ * places they had among themselves; every other pot keeps its own.
+ */
+export function reorderPots(h: Household, ids: readonly string[]): Household {
+  const slots = ids
+    .map((id) => potById(h, id)?.order)
+    .filter((o): o is number => o !== undefined)
+    .sort((a, b) => a - b);
+  if (slots.length !== ids.length || new Set(ids).size !== ids.length) throw new RuleError('Diese Töpfe gibt es so nicht.');
+  const place = new Map(ids.map((id, i) => [id, slots[i]!]));
+  return { ...h, pots: h.pots.map((p) => (place.has(p.id) && place.get(p.id) !== p.order ? { ...p, order: place.get(p.id)! } : p)) };
+}
+
 /** How a running pot shows on Heute: pinned or not, and as a wide tile. */
 export function setPotTile(h: Household, id: string, tile: { pinned: boolean; wide: boolean }): Household {
   const pot = potById(h, id);

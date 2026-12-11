@@ -11,9 +11,7 @@ import {
   fixedStatus,
   freeMoney,
   givingStatus,
-  monthlyPots,
   openMonth,
-  potBudget,
   potRest,
   potsOfMonth,
   restsTotal,
@@ -23,8 +21,7 @@ import { nextToPlan } from '../../domain/monthFlow';
 
 import { Icon, IconDisc } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
-import { PotTile } from '../pots/PotTile';
-import { tileColumns, tileSpans } from '../pots/tiles';
+import { PotTiles } from './PotTiles';
 import { CASH_KEY, tillRows } from '../month/tills';
 
 export function TodayPage() {
@@ -80,12 +77,6 @@ export function TodayPage() {
   const days = [...new Set(openFixed.map((s) => s.item.day))];
   const free = freeMoney(h, month);
   const pots = potsOfMonth(h, month).filter((p) => !p.archived || potRest(h, month, p.id) !== 0);
-  // Only the pots pinned to Heute; the others are under "Alle Töpfe".
-  const pinned = pots.filter((p) => !p.unpinned);
-  const columns = tileColumns(pinned.length);
-  const spans = tileSpans(pinned.map((p) => !!p.wide), columns);
-  const unpinned = pots.length - pinned.length;
-  const noPots = monthlyPots(h).length === 0;
 
   return (
     <>
@@ -188,41 +179,7 @@ export function TodayPage() {
         </Link>
       )}
 
-      <section className="card" aria-labelledby="pots-today">
-        <div className="card-head">
-          <h2 id="pots-today">Töpfe</h2>
-          <Link to="/toepfe">Alle Töpfe</Link>
-        </div>
-        {noPots ? (
-          <p className="list-empty">Noch kein Topf angelegt.</p>
-        ) : (
-          <>
-            {pinned.length > 0 && (
-              <div className={columns === 3 ? 'pot-tiles many' : 'pot-tiles'}>
-                {pinned.map((p, i) => (
-                  <PotTile
-                    key={p.id}
-                    to={`/toepfe/${p.id}`}
-                    name={p.name}
-                    rest={potRest(h, month, p.id)}
-                    budget={potBudget(month, p.id)}
-                    span={spans[i]!}
-                  />
-                ))}
-              </div>
-            )}
-            {unpinned > 0 && (
-              <p className="list-empty">
-                {pinned.length === 0
-                  ? 'Kein Topf ist an „Heute“ angeheftet. Unter „Alle Töpfe“ stehen alle.'
-                  : unpinned === 1
-                    ? 'Ein weiterer Topf steht unter „Alle Töpfe“.'
-                    : `${unpinned} weitere Töpfe stehen unter „Alle Töpfe“.`}
-              </p>
-            )}
-          </>
-        )}
-      </section>
+      <PotTiles month={month} pots={pots} />
 
       <Link to="/eintragen" className="btn primary wide">
         Ausgabe eintragen
