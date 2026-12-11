@@ -91,13 +91,14 @@ const P = {
     </>
   ),
   // Today: Henoch's sign, the sun over the horizon and the way that leads to it
+  // "Heute" in the shape of the app icon: the house before the rising sun on the horizon.
   today: (
     <>
-      <path d="M4 10a8 8 0 0 1 16 0M7 10a5 5 0 0 1 10 0" strokeWidth="1" opacity="0.45" />
-      <path d="M9 10a3 3 0 0 1 6 0Z" fill="var(--icon-gold)" stroke="none" />
-      <path d="M12 10.4c-.6 4.4-2.6 8.2-7.2 11.1h14.1c-1.5-4.9-6-7.3-6.9-11.1Z" fill="currentColor" opacity="0.14" stroke="none" />
-      <path d="M1.5 10h21" />
-      <path d="M12 10.4c-.6 4.4-2.6 8.2-7.2 11.1M12 10.4c.9 3.8 5.4 6.2 6.9 11.1" />
+      <path d="M1.7 18a10.3 10.3 0 0 1 20.6 0M.2 18a11.8 11.8 0 0 1 23.6 0" strokeWidth="1" opacity="0.45" />
+      <path d="M1 20.6h22M1 23h22" strokeWidth="1" opacity="0.3" />
+      <path d="M3.4 18a8.6 8.6 0 0 1 17.2 0Z" fill="var(--icon-gold)" stroke="none" />
+      <path d="m7.2 13.7 4.8-3.8 4.8 3.8M8.6 12.6V18M15.4 12.6V18M10.9 18v-3.1h2.2V18" strokeWidth="1.25" />
+      <path d="M.5 18h23" />
     </>
   ),
   arrange: (
