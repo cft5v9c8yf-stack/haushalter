@@ -17,7 +17,7 @@ export const CHANGELOG: readonly Release[] = [
     date: '2026-12-11',
     title: 'Töpfe als Kacheln',
     changes: [
-      { area: 'Heute', text: 'Die Töpfe stehen als Kacheln nebeneinander. Gefüllt ist, was noch drin ist; mit jeder Ausgabe sinkt der Stand. Ein Tipp öffnet den Topf.' },
+      { area: 'Heute', text: 'Die Töpfe stehen als Kacheln nebeneinander. Gefüllt ist, was noch drin ist; mit jeder Ausgabe sinkt der Stand. Ein Tipp öffnet den Topf. Ab fünf Töpfen stehen drei nebeneinander und werden niedriger, damit „Heute“ kurz bleibt.' },
     ],
   },
   {

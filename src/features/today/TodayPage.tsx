@@ -190,7 +190,7 @@ export function TodayPage() {
         {noPots ? (
           <p className="list-empty">Noch kein Topf angelegt.</p>
         ) : (
-          <div className="pot-tiles">
+          <div className={pots.length > 4 ? 'pot-tiles many' : 'pot-tiles'}>
             {pots.map((p) => (
               <PotTile key={p.id} to={`/toepfe/${p.id}`} name={p.name} rest={potRest(h, month, p.id)} budget={potBudget(month, p.id)} />
             ))}

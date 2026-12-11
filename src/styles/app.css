@@ -295,6 +295,28 @@ button.link-like {
   display: block;
   font-size: 0.9rem;
 }
+/* Five pots and more: three to a row and lower, so Heute stays short. */
+.pot-tiles.many {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pot-tiles.many .pot-tile,
+.pot-tiles.many .pot-tile-text {
+  min-height: 92px;
+}
+.pot-tiles.many .pot-tile-text {
+  padding: 9px 9px 8px;
+  gap: 4px;
+}
+.pot-tiles.many .pot-tile-name {
+  font-size: 0.88rem;
+}
+.pot-tiles.many .pot-tile-rest {
+  font-size: 1.2rem;
+}
+.pot-tiles.many .pot-tile-budget {
+  font-size: 0.78rem;
+}
 @media (prefers-reduced-motion: reduce) {
   .pot-tile-fill {
     transition: none;
