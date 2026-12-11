@@ -72,7 +72,13 @@ function loadDraft(month: string): Draft | null {
 /** What goes to the release: the fixed costs not skipped, the recipients that have a name or an amount. */
 function toInput(d: Draft): PlanInput {
   const givingTo = d.plan.givingTo?.filter((r) => r.amount > 0 || r.name.trim());
-  return { ...d.plan, givingTo: givingTo?.length ? givingTo : undefined, fixed: d.plan.fixed.filter((f) => !d.skipped.includes(f.fixedCostId)) };
+  const expected = d.plan.expected?.filter((e) => e.amount > 0 || e.note.trim());
+  return {
+    ...d.plan,
+    givingTo: givingTo?.length ? givingTo : undefined,
+    expected: expected?.length ? expected : undefined,
+    fixed: d.plan.fixed.filter((f) => !d.skipped.includes(f.fixedCostId)),
+  };
 }
 
 export function PlanPage() {
@@ -300,21 +306,50 @@ function LookBackStep({ h, draft, setPlan, lastName }: StepProps) {
   );
 }
 
-function EntrustedStep({ h, next, lastName, name }: StepProps) {
-  const last = lastClosedMonth(h)!;
-  const income = lookBack(h, last).income;
-  const covered = sum(Object.values(last.closing?.covered ?? {}));
-  const rest = next.available - income - covered;
+function EntrustedStep({ draft, setPlan, s, next, lastName, name }: StepProps) {
   const carried = sum(Object.values(next.carry));
+  const expected = draft.plan.expected ?? [];
+  const setExpected = (list: { note: string; amount: Cents }[]) => setPlan({ expected: list.length ? list : undefined });
   return (
     <Columns word={<Verse verse={VERSES.strength} />}>
       <section className="card" aria-label="Zum Verteilen">
         <div className="label-caps">Zum Verteilen im {name}</div>
-        <div className="big-sum">{formatEuro(next.available)}</div>
-        <Kv label={`Eingegangen im ${lastName}`} cents={income} />
-        {covered !== 0 && <Kv label="Ausgleich für Töpfe über dem Plan" cents={covered} />}
-        {rest !== 0 && <Kv label={rest > 0 ? `Im ${lastName} nicht verplant` : 'Sonst ausgeglichen'} cents={rest} />}
+        <div className="big-sum">{formatEuro(s.available)}</div>
+        <Kv label={`Aus dem ${lastName}`} cents={next.available} />
+        {expected.map((e, i) => (
+          <div key={i} className="plan-row recipient-row">
+            <input
+              className="input"
+              aria-label={`Erwartete Einnahme ${i + 1}: Name`}
+              value={e.note}
+              placeholder="Gehalt, Kindergeld …"
+              onChange={(ev) => setExpected(expected.map((x, j) => (j === i ? { ...x, note: ev.target.value } : x)))}
+            />
+            <AmountField
+              label={`Erwartete Einnahme ${i + 1}: Betrag`}
+              hideLabel
+              narrow
+              emptyIsZero
+              cents={e.amount}
+              onCents={(c) => setExpected(expected.map((x, j) => (j === i ? { ...x, amount: c ?? 0 } : x)))}
+            />
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`Erwartete Einnahme ${i + 1} entfernen`}
+              onClick={() => setExpected(expected.filter((_, j) => j !== i))}
+            >
+              <Icon name="trash" plain />
+            </button>
+          </div>
+        ))}
       </section>
+      <button type="button" className="btn small" style={{ marginTop: 10 }} onClick={() => setExpected([...expected, { note: '', amount: 0 }])}>
+        <Icon name="plus" plain /> Erwartete Einnahme ergänzen
+      </button>
+      <p className="field-hint">
+        „Aus dem {lastName}“ ist, was dort eingegangen und noch nicht verplant ist. Eine erwartete Einnahme, etwa das Gehalt am Monatsende, wird mitverteilt. Wenn sie eingeht, trägst du sie als Einnahme ein und wählst sie aus.
+      </p>
       {carried > 0 && <p className="hint">Dazu bleiben {formatEuro(carried)} in den Töpfen, die mitgenommen werden. Sie zählen nicht zum Verteilen.</p>}
     </Columns>
   );
@@ -529,6 +564,7 @@ function ProvideStep({ h, draft, setPlan, s, next }: StepProps) {
               meta += needed > 0 ? ` · bis ${monthLong(p.targetMonth)} nötig ${formatEuroShort(needed)} im Monat` : ' · erreicht';
           }
           if (p.kind === 'reserve' && orientation > 0) meta += ` · drei Monate wären rund ${formatEuroShort(orientation)}`;
+          if (balance < 0) meta += ` · ${formatEuroShort(-balance)} mehr ausgegeben, als zurückgelegt war`;
           return (
             <div key={p.id} className="plan-row">
               <span>
@@ -617,10 +653,10 @@ function Ring({ s }: { s: PlanSummary }) {
   );
 }
 
-function OverviewStep({ h, draft, setPlan, s, next, go }: StepProps & { go: (step: number, short?: boolean) => void }) {
+function OverviewStep({ h, draft, setPlan, s, go }: StepProps & { go: (step: number, short?: boolean) => void }) {
   const plan = draft.plan;
   const reserve = savingsPots(h).find((p) => p.kind === 'reserve');
-  const changes = draft.short ? planChanges(h, toInput(draft), next.available) : [];
+  const changes = draft.short ? planChanges(h, toInput(draft), s.available) : [];
   return (
     <Columns word={<Verse verse={VERSES.tower} />}>
       {draft.short && (

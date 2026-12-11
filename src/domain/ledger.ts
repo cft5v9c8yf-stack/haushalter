@@ -12,7 +12,7 @@
  * mistake instead of hiding it.
  */
 import { addMonths, daysLeftInMonth, type IsoDate, type MonthId } from './dates';
-import type { Account, Balances, Booking, FixedCost, FixedItem, Household, Loan, Month, Pot } from './model';
+import type { Account, Balances, Booking, FixedCost, ExpectedIncome, FixedItem, Household, Loan, Month, Pot } from './model';
 import { sum, type Cents } from './money';
 
 // ------------------------------------------------------------------ months
@@ -235,6 +235,29 @@ export function openGiving(h: Household, month: Month): Cents {
  * planned month), income, what a fixed cost or the giving left over, less
  * what was put aside from it.
  */
+// ------------------------------------------------------------------ expected income
+
+export interface ExpectedStatus {
+  item: ExpectedIncome;
+  state: 'open' | 'received' | 'dropped';
+  /** Received: what really came in. */
+  received: Cents;
+  booking?: Booking;
+}
+
+export function expectedStatus(h: Household, month: Month): ExpectedStatus[] {
+  return (month.expected ?? []).map((item) => {
+    const booking = h.bookings.find((b) => b.kind === 'income' && b.month === month.id && b.expectedId === item.id);
+    if (booking) return { item, state: 'received', received: booking.amount, booking };
+    return { item, state: item.dropped ? 'dropped' : 'open', received: 0 };
+  });
+}
+
+/** Planned with, not yet come in. */
+export function openExpectedTotal(h: Household, month: Month): Cents {
+  return sum(expectedStatus(h, month).filter((s) => s.state === 'open').map((s) => s.item.amount));
+}
+
 export function freeMoney(h: Household, month: Month): Cents {
   const income = sum(h.bookings.filter((b) => b.kind === 'income' && b.month === month.id).map((b) => b.amount));
   const putAside = sum(h.savings.filter((s) => s.source === 'free' && s.month === month.id).map((s) => s.amount));
@@ -245,7 +268,13 @@ export function freeMoney(h: Household, month: Month): Cents {
   );
   const g = givingBookings(h, month.id);
   const givingLeft = g.length === 0 ? 0 : month.giving - sum(g.map((b) => b.amount));
-  return month.start + income - putAside + fixedLeft + givingLeft;
+  // An expected income was distributed already: when it comes in (or is dropped), only the difference is free.
+  const settled = sum(
+    expectedStatus(h, month)
+      .filter((s) => s.state !== 'open')
+      .map((s) => s.item.amount),
+  );
+  return month.start + income - putAside + fixedLeft + givingLeft - settled;
 }
 
 // ------------------------------------------------------------------ check sum
@@ -255,6 +284,8 @@ export interface Checksum {
   cash: Cents;
   /** Account and wallet together. */
   holdings: Cents;
+  /** Income planned with that has not come in yet: belongs to what is there. */
+  expected: Cents;
   saved: Cents;
   rests: Cents;
   openFixed: Cents;
@@ -264,7 +295,7 @@ export interface Checksum {
   carried: Cents;
   /** Everything accounted for. */
   allocated: Cents;
-  /** holdings − allocated: 0 when everything adds up. */
+  /** holdings + expected − allocated: 0 when everything adds up. */
   diff: Cents;
 }
 
@@ -277,7 +308,9 @@ export function checksum(h: Household): Checksum {
   let open = 0;
   let free = 0;
   let carried = 0;
+  let expected = 0;
   if (month) {
+    expected = openExpectedTotal(h, month);
     rests = restsTotal(h, month);
     openFixed = openFixedTotal(h, month);
     open = openGiving(h, month);
@@ -291,7 +324,7 @@ export function checksum(h: Household): Checksum {
     }
   }
   const allocated = saved + rests + openFixed + open + free + carried;
-  return { account, cash, holdings: total, saved, rests, openFixed, openGiving: open, free, carried, allocated, diff: total - allocated };
+  return { account, cash, holdings: total, expected, saved, rests, openFixed, openGiving: open, free, carried, allocated, diff: total + expected - allocated };
 }
 
 // ------------------------------------------------------------------ week

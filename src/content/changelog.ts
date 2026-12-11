@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.8.0',
+    date: '2026-12-11',
+    title: 'Erwartete Einnahmen',
+    changes: [
+      { area: 'Planen', text: 'Im Schritt „Was anvertraut ist“ kannst du Einnahmen ergänzen, die im Monat erst noch kommen, etwa das Gehalt. Sie werden mit verteilt; bis sie eingehen, stehen sie in der Prüfsumme als erwartet.' },
+      { area: 'Eintragen', text: 'Kommt eine erwartete Einnahme, trägst du sie über „Heute“ oder den Monat ein. Ist sie höher oder niedriger als erwartet, bleibt nur der Unterschied bis zum Abschluss unverteilt. Kommt sie nicht, streichst du sie.' },
+      { area: 'Töpfe', text: 'Wird aus einem Sparziel mehr ausgegeben, als darin liegt, sagt Haushalter es dir, verbietet es aber nicht. Beim nächsten Planen kannst du es wieder zurücklegen.' },
+    ],
+  },
+  {
     version: '0.7.0',
     date: '2026-12-11',
     title: 'Darlehen und Raten',

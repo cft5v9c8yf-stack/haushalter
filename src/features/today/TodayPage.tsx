@@ -7,6 +7,7 @@ import { addMonths, formatDayMonth, formatLong, lastDay, monthName } from '../..
 import {
   activeAccounts,
   balances,
+  expectedStatus,
   fixedStatus,
   freeMoney,
   givingStatus,
@@ -88,6 +89,23 @@ export function TodayPage() {
         <div className="big-sum">{formatEuro(restsTotal(h, month))}</div>
         {tills}
       </section>
+
+      {expectedStatus(h, month)
+        .filter((x) => x.state === 'open')
+        .map((x) => (
+          <Link key={x.item.id} to="/eintragen" state={{ expectedId: x.item.id }} className="row-card">
+            <IconDisc name="income" />
+            <span className="row-card-text">
+              <span className="row-card-title">
+                Erwartet: {x.item.note} · {formatEuroShort(x.item.amount)}
+              </span>
+              <span className="row-card-line">Eintragen, wenn es eingegangen ist</span>
+            </span>
+            <span className="chev">
+              <Icon name="chevronRight" plain />
+            </span>
+          </Link>
+        ))}
 
       {today > lastDay(month.id) && (
         <Link to="/monat" className="row-card">

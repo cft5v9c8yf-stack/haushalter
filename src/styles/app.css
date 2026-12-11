@@ -1145,3 +1145,9 @@ textarea.input {
   font-size: 0.9rem;
   margin-top: 4px;
 }
+.button-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none !important;
+}

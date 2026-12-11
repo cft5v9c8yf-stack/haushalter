@@ -4,7 +4,7 @@
  * A rule that would be broken throws a RuleError with a sentence for the user.
  */
 import type { IsoDate } from './dates';
-import { accountById, activeAccounts, balances, byOrder, fixedAccountId, fixedStatus, freeMoney, mainAccount, openMonth, potById, savingsBalance } from './ledger';
+import { accountById, activeAccounts, balances, byOrder, expectedStatus, fixedAccountId, fixedStatus, freeMoney, mainAccount, openMonth, potById, savingsBalance } from './ledger';
 import { newId, type Account, type Loan, type Booking, type BookingKind, type FixedCost, type Household, type Month, type Pot, type PotKind, type Rhythm, type Till } from './model';
 import { assertCents, sum, type Cents } from './money';
 
@@ -43,6 +43,8 @@ export interface BookingInput {
   toAccountId?: string;
   potId?: string;
   note?: string;
+  /** Income: the expected income it brings in. */
+  expectedId?: string;
 }
 
 /** The account a booking goes from: the one chosen, or the main account. */
@@ -53,7 +55,16 @@ function requireAccount(h: Household, id: string | undefined): string {
   return acc.id;
 }
 
-function checkBooking(h: Household, input: BookingInput): Omit<Booking, 'id' | 'month' | 'createdAt'> {
+/** An expected income of the open month that is still to come (or already brought in by `self`). */
+function requireExpected(h: Household, id: string, self?: string): string {
+  const month = requireOpenMonth(h);
+  const s = expectedStatus(h, month).find((x) => x.item.id === id);
+  if (!s) throw new RuleError('Diese erwartete Einnahme gehört nicht zum laufenden Monat.');
+  if (s.state === 'received' && s.booking?.id !== self) throw new RuleError(`${s.item.note} ist schon als eingegangen eingetragen.`);
+  return s.item.id;
+}
+
+function checkBooking(h: Household, input: BookingInput, self?: string): Omit<Booking, 'id' | 'month' | 'createdAt'> {
   requirePositive(input.amount);
   const note = input.note?.trim() || undefined;
   if (input.kind === 'expense') {
@@ -64,7 +75,8 @@ function checkBooking(h: Household, input: BookingInput): Omit<Booking, 'id' | '
   }
   if (input.kind === 'income') {
     const accountId = input.till === 'account' ? requireAccount(h, input.accountId) : undefined;
-    return { date: input.date, amount: input.amount, kind: 'income', till: input.till, accountId, note };
+    const expectedId = input.expectedId ? requireExpected(h, input.expectedId, self) : undefined;
+    return { date: input.date, amount: input.amount, kind: 'income', till: input.till, accountId, expectedId, note };
   }
   if (input.kind === 'transfer') {
     const from = requireAccount(h, input.accountId);
@@ -80,7 +92,7 @@ function checkBooking(h: Household, input: BookingInput): Omit<Booking, 'id' | '
 /** Drops the fields a booking does not use (no `undefined` keys in the stored rows). */
 function tidy(b: Booking): Booking {
   const out = { ...b };
-  for (const k of ['note', 'potId', 'accountId', 'toAccountId'] as const) if (out[k] === undefined) delete out[k];
+  for (const k of ['note', 'potId', 'accountId', 'toAccountId', 'expectedId'] as const) if (out[k] === undefined) delete out[k];
   return out;
 }
 
@@ -102,10 +114,30 @@ function requireEditable(h: Household, id: string): Booking {
 export function updateBooking(h: Household, id: string, input: BookingInput): Household {
   const b = requireEditable(h, id);
   if (b.fixedCostId || b.giving || b.adjustment) throw new RuleError('Dieser Eintrag lässt sich hier nicht ändern.');
-  const fresh = checkBooking(h, input);
-  const changed = tidy({ ...b, potId: undefined, accountId: undefined, toAccountId: undefined, ...fresh });
+  const fresh = checkBooking(h, input, b.id);
+  const changed = tidy({ ...b, potId: undefined, accountId: undefined, toAccountId: undefined, expectedId: undefined, ...fresh });
   if (!changed.note) delete changed.note;
   return { ...h, bookings: h.bookings.map((x) => (x.id === id ? changed : x)) };
+}
+
+/**
+ * An expected income that does not come this month: dropped, it no longer
+ * counts as there; what was planned with it is then missing in "noch nicht
+ * verteilt". Taken back with `dropped` false.
+ */
+export function setExpectedDropped(h: Household, expectedId: string, dropped: boolean): Household {
+  const month = requireOpenMonth(h);
+  const s = expectedStatus(h, month).find((x) => x.item.id === expectedId);
+  if (!s) throw new RuleError('Diese erwartete Einnahme gehört nicht zum laufenden Monat.');
+  if (s.state === 'received') throw new RuleError(`${s.item.note} ist schon eingegangen.`);
+  const expected = (month.expected ?? []).map((e) => {
+    if (e.id !== expectedId) return e;
+    const copy = { ...e };
+    if (dropped) copy.dropped = true;
+    else delete copy.dropped;
+    return copy;
+  });
+  return replaceMonth(h, { ...month, expected });
 }
 
 export function deleteBooking(h: Household, id: string): Household {

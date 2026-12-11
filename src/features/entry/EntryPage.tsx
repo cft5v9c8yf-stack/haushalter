@@ -6,7 +6,7 @@ import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
 import { addBooking, deleteBooking, updateBooking, type BookingInput } from '../../domain/actions';
 import { formatLong, isValidIsoDate, monthName } from '../../domain/dates';
-import { accountLabel, activeAccounts, balances, mainAccount, monthlyPots, openMonth, potRest, savingsBalance, savingsPots, tillEffect } from '../../domain/ledger';
+import { accountLabel, activeAccounts, balances, expectedStatus, mainAccount, monthlyPots, openMonth, potRest, savingsBalance, savingsPots, tillEffect } from '../../domain/ledger';
 import type { Booking, BookingKind } from '../../domain/model';
 import { formatEuro, type Cents } from '../../domain/money';
 import { AmountField, Seg } from '../../ui/bits';
@@ -68,20 +68,33 @@ export function EntryPage() {
   const editing = id ? h.bookings.find((b) => b.id === id) : undefined;
   const month = openMonth(h);
 
-  const [kind, setKind] = useState<BookingKind>(editing?.kind ?? 'expense');
-  const [amount, setAmount] = useState<Cents | null>(editing ? editing.amount : null);
+  const state = useLocation().state as { potId?: string; expectedId?: string } | null;
+  // From Heute or the month: an expected income comes along.
+  const coming = month && state?.expectedId ? (month.expected ?? []).find((e) => e.id === state.expectedId) : undefined;
+  const [kind, setKind] = useState<BookingKind>(editing?.kind ?? (coming ? 'income' : 'expense'));
+  const [amount, setAmount] = useState<Cents | null>(editing ? editing.amount : (coming?.amount ?? null));
+  const [expectedId, setExpectedId] = useState<string>(editing?.expectedId ?? coming?.id ?? '');
   const accounts = activeAccounts(h);
   const several = activeAccounts(h, true).length > 1;
   const mainId = mainAccount(h)?.id;
   // Expense and income: the wallet or an account. Withdrawal and transfer: the account it comes from.
   const [where, setWhere] = useState<string>(
-    editing ? (editing.kind !== 'withdrawal' && editing.kind !== 'transfer' && editing.till === 'cash' ? CASH : (editing.accountId ?? mainId ?? CASH)) : CASH,
+    editing
+      ? editing.kind !== 'withdrawal' && editing.kind !== 'transfer' && editing.till === 'cash'
+        ? CASH
+        : (editing.accountId ?? mainId ?? CASH)
+      : coming
+        ? (mainId ?? CASH)
+        : CASH,
   );
   const [toId, setToId] = useState<string | undefined>(editing?.toAccountId);
   // From a pot's page the pot comes along preselected.
-  const passed = (useLocation().state as { potId?: string } | null)?.potId;
-  const [potId, setPotId] = useState<string | undefined>(editing?.potId ?? passed);
-  const [note, setNote] = useState(editing?.note ?? '');
+  const [potId, setPotId] = useState<string | undefined>(editing?.potId ?? state?.potId);
+  const [note, setNote] = useState(editing?.note ?? coming?.note ?? '');
+  // Expected incomes still to come (and the one this entry brings in).
+  const expectedChoices = month
+    ? expectedStatus(h, month).filter((x) => x.state === 'open' || (editing && x.booking?.id === editing.id))
+    : [];
   const [date, setDate] = useState(editing?.date ?? today);
   const [busy, setBusy] = useState(false);
 
@@ -159,7 +172,12 @@ export function EntryPage() {
         ? potRest(h, month, pot.id) + (editing?.potId === pot.id && editing.kind === 'expense' ? editing.amount : 0)
         : savingsBalance(h, pot.id) + (editing?.potId === pot.id && editing.kind === 'expense' ? editing.amount : 0);
     const after = before - amount;
-    potHint = `Im Topf ${pot.name} ${pot.kind === 'monthly' ? 'sind' : 'liegen'} noch ${formatEuro(before)}, danach ${after >= 0 ? formatEuro(after) : `${formatEuro(-after)} über dem Plan`}.`;
+    potHint =
+      pot.kind === 'monthly'
+        ? `Im Topf ${pot.name} sind noch ${formatEuro(before)}, danach ${after >= 0 ? formatEuro(after) : `${formatEuro(-after)} über dem Plan`}.`
+        : after >= 0
+          ? `In ${pot.name} liegen noch ${formatEuro(before)}, danach ${formatEuro(after)}.`
+          : `In ${pot.name} liegen nur ${formatEuro(Math.max(0, before))}. Damit wäre ${formatEuro(-after)} mehr ausgegeben, als zurückgelegt ist; beim nächsten Planen kannst du es wieder zurücklegen.`;
   }
 
   const submit = async () => {
@@ -177,6 +195,7 @@ export function EntryPage() {
               till: where === CASH ? 'cash' : 'account',
               accountId: where === CASH ? undefined : where,
               potId: kind === 'expense' ? potId : undefined,
+              expectedId: kind === 'income' && expectedId ? expectedId : undefined,
               note,
             };
     const ok = await act(
@@ -262,6 +281,23 @@ export function EntryPage() {
             )}
             {kind === 'transfer' && <p className="field-hint">Von einem Konto auf ein anderes. Das ist keine Ausgabe; kein Topf wird berührt.</p>}
 
+            {kind === 'income' && expectedChoices.length > 0 && (
+              <AccountChoice
+                label="Ist das eine erwartete Einnahme?"
+                id="expected-label"
+                options={[
+                  ...expectedChoices.map((x) => ({ value: x.item.id, label: `${x.item.note} · ${formatEuro(x.item.amount)}` })),
+                  { value: '', label: 'Nein, eine andere' },
+                ]}
+                value={expectedId}
+                onChange={(v) => {
+                  setExpectedId(v);
+                  const item = expectedChoices.find((x) => x.item.id === v)?.item;
+                  if (item && amount === null) setAmount(item.amount);
+                  if (item && !note.trim()) setNote(item.note);
+                }}
+              />
+            )}
             {kind === 'expense' && (
               <div className="field">
                 <span className="field-label" id="pot-label">
@@ -308,7 +344,7 @@ export function EntryPage() {
             <p className="hint">
               {potHint}{' '}
               {effect && draft && effectText(draft, effect, several, (a) => accountLabel(h, a))}
-              {kind === 'income' && ' Eine Einnahme bleibt bis zum Abschluss unverteilt.'}
+              {kind === 'income' && expectedNote(expectedChoices.find((x) => x.item.id === expectedId)?.item.amount, amount)}
             </p>
           )}
 
@@ -351,4 +387,14 @@ function effectText(
   if (b.kind === 'withdrawal') return `Auf dem Konto bleiben ${acc(b.accountId)}, im Geldbeutel sind dann ${formatEuro(after.cash)}.`;
   const verb = b.kind === 'expense' ? 'bleiben' : 'sind dann';
   return b.till === 'cash' ? `Im Geldbeutel ${verb} ${formatEuro(after.cash)}.` : `Auf dem Konto ${verb} ${acc(b.accountId)}.`;
+}
+
+/** What an income does to "noch nicht verteilt": an expected one only by its difference. */
+function expectedNote(expected: Cents | undefined, amount: Cents | null): string {
+  if (expected === undefined) return ' Eine Einnahme bleibt bis zum Abschluss unverteilt.';
+  const diff = (amount ?? 0) - expected;
+  if (diff === 0) return ' Sie ist schon verteilt.';
+  return diff > 0
+    ? ` Sie ist schon verteilt; die ${formatEuro(diff)} mehr bleiben bis zum Abschluss unverteilt.`
+    : ` Sie ist schon verteilt; die ${formatEuro(-diff)} weniger fehlen dann in „Noch nicht verteilt“.`;
 }

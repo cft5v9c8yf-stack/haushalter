@@ -1,8 +1,31 @@
-/** Demo build only (the preview as one file): a line that says what this is. */
+import { useNavigate } from 'react-router';
+import { useStore } from '../data/StoreContext';
+import { exampleDecemberClosed } from '../domain/example';
+import { nextToPlan } from '../domain/monthFlow';
+
+/** Demo build only (the preview as one file): a line that says what this is, and a way into the planning. */
 export function DemoBanner() {
+  const store = useStore();
+  const navigate = useNavigate();
+  const planning = nextToPlan(store.household) !== undefined;
+
+  async function planJanuary() {
+    localStorage.removeItem('hh:plan');
+    await store.replace(exampleDecemberClosed());
+    void navigate('/monat/planen');
+  }
+
   return (
     <p className="demo-banner">
       Vorschau von Haushalter mit den Beispielzahlen aus dem Konzept. Einträge bleiben nur in diesem Fenster.
+      {!planning && (
+        <>
+          {' '}
+          <button type="button" className="link-like" onClick={() => void planJanuary()}>
+            Dezember abgeschlossen annehmen und den Januar planen
+          </button>
+        </>
+      )}
     </p>
   );
 }

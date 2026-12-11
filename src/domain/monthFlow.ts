@@ -10,6 +10,7 @@ import {
   balances,
   mainAccount,
   bufferPot,
+  expectedStatus,
   fixedDue,
   freeMoney,
   givingBookings,
@@ -140,6 +141,8 @@ export function previewClose(h: Household, input: CloseInput, now = ''): ClosePr
   const openFixed = openFixedTotal(h, month);
   if (openFixed > 0) blockers.push('Bestätige zuerst die offenen festen Kosten oder nimm sie aus diesem Monat heraus.');
   if (openGiving(h, month) > 0) blockers.push('Die Spende dieses Monats ist noch nicht eingetragen.');
+  for (const e of expectedStatus(h, month).filter((x) => x.state === 'open'))
+    blockers.push(`${e.item.note} ist noch nicht eingegangen. Trag die Einnahme ein, oder streich sie, wenn sie diesen Monat nicht kommt.`);
   for (const s of saved) {
     const target = adjusted.pots.find((p) => p.id === s.targetId);
     if (!target || target.kind === 'monthly') blockers.push('Wähle, wofür zurückgelegt wird.');
@@ -208,13 +211,18 @@ export interface PlanInput {
   givingTo?: Recipient[];
   /** Optional: what the household thanks for, looking back on the closed month. */
   thanks?: string;
+  /** Optional: income planned with before it comes in, such as the salary at the end of the month. */
+  expected?: { note: string; amount: Cents }[];
   fixed: FixedItem[];
   plans: Record<string, Cents>;
   rates: Record<string, Cents>;
 }
 
 export interface PlanSummary {
+  /** What is there to distribute, with the expected income. */
   available: Cents;
+  /** Of it: expected, not yet come in. */
+  expected: Cents;
   giving: Cents;
   fixed: Cents;
   pots: Cents;
@@ -265,16 +273,20 @@ export function draftPlan(h: Household): PlanInput | undefined {
     const f = h.fixedCosts.find((x) => x.id === item.fixedCostId);
     return !f?.loan || loanStatus(h, f)!.open > 0;
   });
-  return { month: next.month, giving: last.giving, givingTo, fixed, plans, rates };
+  // What was expected last month is expected again (the salary comes every month).
+  const expected = (last.expected ?? []).filter((e) => !e.dropped).map((e) => ({ note: e.note, amount: e.amount }));
+  return { month: next.month, giving: last.giving, givingTo, expected: expected.length ? expected : undefined, fixed, plans, rates };
 }
 
-export function summarizePlan(available: Cents, plan: PlanInput): PlanSummary {
+export function summarizePlan(fromLastMonth: Cents, plan: PlanInput): PlanSummary {
+  const expected = sum((plan.expected ?? []).map((e) => e.amount));
+  const available = fromLastMonth + expected;
   const giving = plan.giving;
   const fixed = sum(plan.fixed.map((f) => f.amount));
   const pots = sum(Object.values(plan.plans));
   const rates = sum(Object.values(plan.rates));
   const distributed = giving + fixed + pots + rates;
-  return { available, giving, fixed, pots, rates, distributed, free: available - distributed };
+  return { available, expected, giving, fixed, pots, rates, distributed, free: available - distributed };
 }
 
 /** The averages to offer when planning: from the closed months before the planned one. */
@@ -289,6 +301,12 @@ export function planAverages(h: Household, month: MonthId) {
 export function releaseMonth(h: Household, plan: PlanInput, now: string): Household {
   const next = nextToPlan(h);
   if (!next || next.month !== plan.month) throw new RuleError('Dieser Monat ist nicht an der Reihe.');
+  const expected = (plan.expected ?? []).filter((e) => e.amount > 0 || e.note.trim());
+  for (const e of expected) {
+    assertCents(e.amount);
+    if (e.amount <= 0) throw new RuleError('Eine erwartete Einnahme braucht einen Betrag.');
+    if (!e.note.trim()) throw new RuleError('Gib der erwarteten Einnahme einen Namen, etwa „Gehalt“.');
+  }
   const amounts = [plan.giving, ...plan.fixed.map((f) => f.amount), ...Object.values(plan.plans), ...Object.values(plan.rates)];
   for (const a of amounts) {
     assertCents(a);
@@ -316,6 +334,7 @@ export function releaseMonth(h: Household, plan: PlanInput, now: string): Househ
     fixed: plan.fixed.map((f) => ({ fixedCostId: f.fixedCostId, name: f.name, amount: f.amount, day: f.day })),
     start: 0,
     releasedAt: now,
+    ...(expected.length ? { expected: expected.map((e) => ({ id: newId(), note: e.note.trim(), amount: e.amount })) } : {}),
   };
   const bookings: Booking[] = [];
   const gifts: { amount: Cents; note?: string }[] = recipients.length > 0 ? recipients.map((r) => ({ amount: r.amount, note: r.name.trim() })) : [{ amount: plan.giving }];

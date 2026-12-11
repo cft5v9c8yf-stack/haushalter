@@ -4,9 +4,9 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useAct } from '../../app/useAct';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
-import { RuleError } from '../../domain/actions';
+import { RuleError, setExpectedDropped } from '../../domain/actions';
 import { addMonths, formatDayMonth, lastDay, monthLong, monthName, type IsoDate } from '../../domain/dates';
-import { bufferPot, lastClosedMonth, openMonth, savingsPots } from '../../domain/ledger';
+import { bufferPot, expectedStatus, lastClosedMonth, openMonth, savingsPots } from '../../domain/ledger';
 import { formatEuro, sum, type Cents } from '../../domain/money';
 import { closeMonth, nextToPlan, previewClose, type ClosePreview, type LeftoverChoice } from '../../domain/monthFlow';
 import { AmountField, Note, Seg } from '../../ui/bits';
@@ -69,6 +69,7 @@ export function MonthPage() {
   }
 
   const next = addMonths(month.id, 1);
+  const expected = expectedStatus(h, month);
   const running = today < lastDay(month.id);
   const buffer = bufferPot(h);
   const covered = preview ? sum(Object.values(preview.covered)) : 0;
@@ -220,6 +221,48 @@ export function MonthPage() {
           </>
         )}
       </Step>
+
+      {expected.length > 0 && (
+        <section className="card" aria-label="Erwartete Einnahmen">
+          <div className="label-caps">Erwartete Einnahmen</div>
+          {expected.map((x) => (
+            <div key={x.item.id} className="plan-row">
+              <span>
+                <span className="plan-name">{x.item.note}</span>
+                <span className="list-meta">
+                  {x.state === 'received'
+                    ? `eingegangen · ${formatEuro(x.received)}`
+                    : x.state === 'dropped'
+                      ? `gestrichen · ${formatEuro(x.item.amount)} fehlen in „Noch nicht verteilt“`
+                      : `erwartet · ${formatEuro(x.item.amount)}`}
+                </span>
+              </span>
+              {x.state === 'open' && (
+                <span className="button-col">
+                  <Link to="/eintragen" state={{ expectedId: x.item.id }} className="btn small">
+                    Eingegangen eintragen
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => {
+                      if (ask(`${x.item.note} kommt diesen Monat nicht? Dann fehlen ${formatEuro(x.item.amount)}; der Abschluss gleicht es aus dem neuen Monat aus.`))
+                        void act((h2) => setExpectedDropped(h2, x.item.id, true), 'Gestrichen');
+                    }}
+                  >
+                    Kommt nicht
+                  </button>
+                </span>
+              )}
+              {x.state === 'dropped' && (
+                <button type="button" className="btn small" onClick={() => void act((h2) => setExpectedDropped(h2, x.item.id, false), 'Wieder erwartet')}>
+                  Doch erwarten
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
 
       {preview && preview.blockers.length > 0 && (
         <Note>

@@ -329,6 +329,11 @@ function SavingPot({ pot }: { pot: Pot }) {
           {goal && pot.target !== undefined && <span className="big-sum-of"> von {formatEuroShort(pot.target)}</span>}
         </div>
         {goal && pot.target !== undefined && <Bar value={balance} max={pot.target} />}
+        {balance < 0 && (
+          <p className="field-hint">
+            Hier ist {formatEuro(-balance)} mehr ausgegeben, als zurückgelegt war. Beim nächsten Planen kannst du es wieder zurücklegen.
+          </p>
+        )}
         {goal && pot.target !== undefined && (
           <div className="kv">
             <span>Noch offen</span>

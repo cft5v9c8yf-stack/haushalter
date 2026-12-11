@@ -131,6 +131,20 @@ export interface Month {
   closing?: Closing;
   /** "Wofür ich danke", written when the next month was planned (0.6.0). Only on the device. */
   thanks?: string;
+  /** Income planned before it came in, such as the salary at the end of the month (0.8.0). */
+  expected?: ExpectedIncome[];
+}
+
+/**
+ * An income the month was planned with before it came in. It is received when
+ * an income booking names it (`expectedId`); a difference goes to "noch nicht
+ * verteilt". One that does not come is dropped before the close.
+ */
+export interface ExpectedIncome {
+  id: string;
+  note: string;
+  amount: Cents;
+  dropped?: boolean;
 }
 
 export interface Booking {
@@ -143,6 +157,8 @@ export interface Booking {
   kind: BookingKind;
   /** Expense and income: which till. Withdrawal and transfer: always 'account'. */
   till: Till;
+  /** Income: the expected income this booking brings in (0.8.0). */
+  expectedId?: string;
   /** Till 'account', withdrawal and transfer: the account (for a transfer, where the money comes from). */
   accountId?: string;
   /** Transfer: the account the money goes to. */

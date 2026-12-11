@@ -44,6 +44,7 @@ export function BalancePage() {
         {tillRows(h).map((r) => (
           <Row key={r.key} label={r.label} cents={r.app} />
         ))}
+        {c.expected !== 0 && <Row label="Dazu erwartet, noch nicht eingegangen" cents={c.expected} />}
       </section>
 
       <h2>Wofür es bestimmt ist</h2>
