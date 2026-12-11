@@ -322,6 +322,7 @@ button.pot-tile.is-arranged {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   border: 1.5px dashed var(--icon-gold);
 }
 button.pot-tile.is-dragging {
@@ -332,28 +333,52 @@ button.pot-tile.is-dragging {
 }
 .pot-tile-tools {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  display: flex;
-  gap: 4px;
+  left: 1.5px;
+  right: 1.5px;
+  bottom: 1.5px;
+  height: 44px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   z-index: 3;
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 calc(var(--radius-m) - 1.5px) calc(var(--radius-m) - 1.5px);
+  overflow: hidden;
+  background: var(--sheet);
 }
 .pot-tile-tools button {
   appearance: none;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid var(--rule);
-  background: var(--sheet);
+  border: 0;
+  background: transparent;
   color: var(--ink);
-  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   padding: 0;
+  cursor: pointer;
 }
-.pot-tiles.many .pot-tile-tools button {
-  width: 30px;
-  height: 30px;
+.pot-tile-tools button + button {
+  border-left: 1px solid var(--rule);
+}
+.pot-tile-tools button:active {
+  background: var(--warm-soft);
+}
+.pot-tiles.many .tool-label {
+  display: none;
+}
+.pot-tiles.many .pot-tile-slot[style*='span'] .tool-label {
+  display: inline;
+}
+/* Room for the tools below the name while arranging. */
+button.pot-tile.is-arranged .pot-tile-text {
+  padding-bottom: 52px;
+}
+.pot-tiles.many button.pot-tile.is-arranged,
+.pot-tiles.many button.pot-tile.is-arranged .pot-tile-text {
+  min-height: 104px;
 }
 
 /* Five pots and more: three to a row and lower, so Heute stays short. */

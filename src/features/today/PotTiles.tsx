@@ -147,14 +147,20 @@ export function PotTiles({ month, pots }: { month: Month; pots: Pot[] }) {
                         aria-label={p.wide ? `${p.name} schmal stellen` : `${p.name} breit stellen`}
                         onClick={() => void act((x) => setPotTile(x, p.id, { pinned: true, wide: !p.wide }))}
                       >
-                        <Icon name={p.wide ? 'narrow' : 'widen'} size={18} plain />
+                        <Icon name={p.wide ? 'narrow' : 'widen'} size={20} plain />
+                        <span className="tool-label" aria-hidden="true">
+                          {p.wide ? 'Schmal' : 'Breit'}
+                        </span>
                       </button>
                       <button
                         type="button"
                         aria-label={`${p.name} von „Heute“ lösen`}
                         onClick={() => void act((x) => setPotTile(x, p.id, { pinned: false, wide: !!p.wide }))}
                       >
-                        <Icon name="unpin" size={18} plain />
+                        <Icon name="unpin" size={20} plain />
+                        <span className="tool-label" aria-hidden="true">
+                          Lösen
+                        </span>
                       </button>
                     </span>
                   </div>
