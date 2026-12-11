@@ -14,7 +14,7 @@ import { useHousehold } from '../../data/StoreContext';
 import { FOURTH_PETITION, PLANNING_PRAYER } from '../../content/prayer';
 import { VERSES } from '../../content/verses';
 import { monthLong, monthName, monthParts } from '../../domain/dates';
-import { lastClosedMonth, monthlyPots, openMonth, savingsBalance, savingsPots } from '../../domain/ledger';
+import { lastClosedMonth, loanStatus, loans, monthlyPots, openMonth, savingsBalance, savingsPots } from '../../domain/ledger';
 import type { FixedItem, Household } from '../../domain/model';
 import { formatEuro, formatEuroShort, sum, type Cents } from '../../domain/money';
 import {
@@ -32,6 +32,7 @@ import { givingShare, lookBack, planChanges, reserveOrientation } from '../../do
 import { AmountField, Verse } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
+import { LoanCard } from '../fixed/LoanCard';
 
 const KEY = 'hh:plan';
 
@@ -414,7 +415,9 @@ function HouseStep({ h, draft, setPlan, setDraft, s, next, name }: StepProps) {
         {plan.fixed.length === 0 && <p className="hint">Keine feste Ausgabe in diesem Monat.</p>}
         {plan.fixed.map((f) => {
           const skipped = draft.skipped.includes(f.fixedCostId);
-          const yearly = h.fixedCosts.find((x) => x.id === f.fixedCostId)?.rhythm === 'yearly';
+          const template = h.fixedCosts.find((x) => x.id === f.fixedCostId);
+          const yearly = template?.rhythm === 'yearly';
+          const loan = template && loanStatus(h, template);
           return (
             <div key={f.fixedCostId} className="plan-row">
               <label className="check-line">
@@ -422,7 +425,8 @@ function HouseStep({ h, draft, setPlan, setDraft, s, next, name }: StepProps) {
                 <span>
                   <span className={`plan-name${yearly ? ' strong' : ''}`}>{f.name}</span>
                   <span className="list-meta">
-                    am {f.day}.{yearly ? ' · einmal im Jahr' : january ? ' · Brauchen wir das noch?' : ''}
+                    am {f.day}.{yearly ? ' · einmal im Jahr' : ''}
+                    {loan ? ` · Rate, noch ${formatEuroShort(loan.open)} offen` : january && !yearly ? ' · Brauchen wir das noch?' : ''}
                   </span>
                 </span>
               </label>
@@ -510,6 +514,7 @@ function ProvideStep({ h, draft, setPlan, s, next }: StepProps) {
   const savings = savingsPots(h);
   const reserve = savings.find((p) => p.kind === 'reserve');
   const orientation = reserveOrientation(h, plan);
+  const debts = loans(h, next.month).filter((l) => l.open > 0);
   return (
     <Columns word={<Verse verse={VERSES.ant} />}>
       <section className="card" aria-label="Zurücklegen">
@@ -554,6 +559,18 @@ function ProvideStep({ h, draft, setPlan, s, next }: StepProps) {
         </button>
       )}
       {reserve && orientation > 0 && <p className="footnote">Drei Monate fester Kosten und Töpfe sind eine Orientierung für die Rücklage, kein Ziel.</p>}
+      {debts.length > 0 && (
+        <>
+          <h3 className="assist-sub">Was wir schuldig sind</h3>
+          <Verse verse={VERSES.owe} />
+          <section className="card" aria-label="Was wir schuldig sind">
+            {debts.map((l) => (
+              <LoanCard key={l.fixedCost.id} s={l} />
+            ))}
+          </section>
+          <p className="footnote">Die Raten stehen bei „Für das Haus sorgen“ unter den festen Kosten.</p>
+        </>
+      )}
     </Columns>
   );
 }

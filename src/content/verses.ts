@@ -73,6 +73,13 @@ export const VERSES = {
     ref: 'Sprüche 6,6',
     source: 'Spr 6,6',
   },
+  /** Step 7, what we owe: loans and instalment plans (0.7.0). */
+  owe: {
+    text: 'Seid niemand nichts schuldig, als daß ihr euch untereinander liebt',
+    ref: 'Römer 13,8',
+    source: 'Röm 13,8',
+    part: true,
+  },
   /** Step 8, counting the cost. */
   tower: {
     text: "Wer ist aber unter euch, der einen Turm bauen will, und sitzt nicht zuvor und überschlägt die Kosten, ob er's habe, hinauszuführen?",

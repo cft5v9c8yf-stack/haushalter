@@ -5,8 +5,8 @@
  */
 import type { IsoDate } from './dates';
 import { accountById, activeAccounts, balances, byOrder, fixedAccountId, fixedStatus, freeMoney, mainAccount, openMonth, potById, savingsBalance } from './ledger';
-import { newId, type Account, type Booking, type BookingKind, type FixedCost, type Household, type Month, type Pot, type PotKind, type Rhythm, type Till } from './model';
-import { assertCents, type Cents } from './money';
+import { newId, type Account, type Loan, type Booking, type BookingKind, type FixedCost, type Household, type Month, type Pot, type PotKind, type Rhythm, type Till } from './model';
+import { assertCents, sum, type Cents } from './money';
 
 export class RuleError extends Error {
   constructor(message: string) {
@@ -318,6 +318,29 @@ export interface FixedCostInput {
   month?: number;
   /** The account it is debited from; missing means the main account. */
   accountId?: string;
+  /** A loan or instalment plan behind the rate; missing means none. */
+  loan?: Loan;
+}
+
+/** Checks a loan; throws a sentence for the user when something does not fit. */
+function cleanLoan(loan: Loan): Loan {
+  assertCents(loan.total);
+  assertCents(loan.repaidBefore);
+  if (loan.total <= 0) throw new RuleError('Gib an, wie viel das Darlehen insgesamt beträgt.');
+  if (loan.repaidBefore < 0 || loan.repaidBefore > loan.total) throw new RuleError('Schon abbezahlt kann nicht mehr sein als der Betrag insgesamt.');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(loan.start)) throw new RuleError('Wähle den Monat der ersten Rate.');
+  if (loan.end !== undefined && (!/^\d{4}-(0[1-9]|1[0-2])$/.test(loan.end) || loan.end < loan.start))
+    throw new RuleError('Die letzte Rate liegt nach der ersten.');
+  if (loan.interest !== undefined && (!Number.isFinite(loan.interest) || loan.interest < 0 || loan.interest > 100))
+    throw new RuleError('Der Zinssatz liegt zwischen 0 und 100 %.');
+  const out: Loan = { total: loan.total, repaidBefore: loan.repaidBefore, start: loan.start };
+  if (loan.end) out.end = loan.end;
+  if (loan.interest !== undefined) out.interest = loan.interest;
+  if (loan.correction) {
+    assertCents(loan.correction);
+    out.correction = loan.correction;
+  }
+  return out;
 }
 
 function cleanFixed(input: FixedCostInput): Pick<FixedCost, 'name' | 'amount' | 'day' | 'rhythm' | 'month'> {
@@ -336,6 +359,7 @@ export function addFixedCost(h: Household, input: FixedCostInput, now: string): 
   const order = Math.max(0, ...h.fixedCosts.map((f) => f.order)) + 1;
   const fixedCost: FixedCost = { id: newId(), order, createdAt: now, ...cleanFixed(input) };
   if (input.accountId) fixedCost.accountId = requireAccount(h, input.accountId);
+  if (input.loan) fixedCost.loan = cleanLoan(input.loan);
   return { household: { ...h, fixedCosts: [...h.fixedCosts, fixedCost] }, fixedCost };
 }
 
@@ -347,7 +371,27 @@ export function updateFixedCost(h: Household, id: string, input: FixedCostInput)
   if (changed.rhythm === 'monthly') delete changed.month;
   if (input.accountId) changed.accountId = requireAccount(h, input.accountId);
   else delete changed.accountId;
+  if (input.loan) changed.loan = cleanLoan(input.loan);
+  else delete changed.loan;
   return { ...h, fixedCosts: h.fixedCosts.map((x) => (x.id === id ? changed : x)) };
+}
+
+/**
+ * Sets what is still open on a loan, as the bank statement shows it. With
+ * interest not every rate is repayment; this brings the app back in line.
+ */
+export function setLoanOpen(h: Household, fixedCostId: string, open: Cents): Household {
+  const f = h.fixedCosts.find((x) => x.id === fixedCostId);
+  if (!f?.loan) throw new RuleError('Dieses Darlehen gibt es nicht.');
+  assertCents(open);
+  if (open < 0 || open > f.loan.total) throw new RuleError('Offen kann nicht mehr sein als der Betrag insgesamt.');
+  // Only `correction` changes; the confirmed rates and what was repaid before stay as they are.
+  const rates = sum(h.bookings.filter((b) => b.kind === 'expense' && b.fixedCostId === f.id).map((b) => b.amount));
+  const correction = f.loan.total - open - rates - f.loan.repaidBefore;
+  const loan: Loan = { ...f.loan, correction };
+  if (!correction) delete loan.correction;
+  const changed: FixedCost = { ...f, loan };
+  return { ...h, fixedCosts: h.fixedCosts.map((x) => (x.id === f.id ? changed : x)) };
 }
 
 export function setFixedCostArchived(h: Household, id: string, archived: boolean): Household {

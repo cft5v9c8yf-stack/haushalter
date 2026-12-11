@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.7.0',
+    date: '2026-12-11',
+    title: 'Darlehen und Raten',
+    changes: [
+      { area: 'Feste Kosten', text: 'Eine feste Ausgabe kann ein Darlehen oder ein Ratenplan sein: mit Betrag insgesamt, schon abbezahlt, erster und letzter Rate, den Zinssatz nur als Auskunft. Die Rate bestätigst du wie jede Lastschrift.' },
+      { area: 'Feste Kosten', text: 'Unter „Darlehen und Raten“ zeigt ein Balken, was abbezahlt und was noch offen ist. Ohne letzte Rate rechnet Haushalter das Ende aus. Weicht die Restschuld wegen der Zinsen ab, trägst du ein, was der Kontoauszug nennt.' },
+      { area: 'Planen', text: 'Im Schritt „Vorsorgen“ steht „Was wir schuldig sind“ mit Römer 13,8. Vor der ersten und nach der letzten Rate und wenn alles abbezahlt ist, wird die Rate nicht mehr eingeplant.' },
+    ],
+  },
+  {
     version: '0.6.0',
     date: '2026-12-11',
     title: 'Planen mit Wort und Gebet',

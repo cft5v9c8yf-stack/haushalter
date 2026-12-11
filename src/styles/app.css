@@ -1101,3 +1101,47 @@ textarea.input {
   margin: 2px 0 10px;
   white-space: pre-line;
 }
+
+/* ------------------------------------------------------------ loans */
+.loan {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.loan:last-child {
+  border-bottom: 0;
+}
+.loan-bar {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--rule);
+  overflow: hidden;
+  margin: 6px 0 4px;
+}
+.loan-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.loan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.swatch.repaid {
+  background: var(--accent);
+}
+.swatch.open {
+  background: var(--rule);
+}
+.assist-sub {
+  font-size: 1.05rem;
+  margin: 22px 0 4px;
+}
+.loan .link-like {
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}

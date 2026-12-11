@@ -14,6 +14,7 @@ import {
   freeMoney,
   givingBookings,
   lastClosedMonth,
+  loanStatus,
   monthlyPots,
   openFixedTotal,
   openGiving,
@@ -259,7 +260,12 @@ export function draftPlan(h: Household): PlanInput | undefined {
   // The recipients of last month, if the giving was split.
   const given = givingBookings(h, last.id);
   const givingTo = given.length > 0 && given.every((b) => b.note) ? given.map((b) => ({ name: b.note!, amount: b.amount })) : undefined;
-  return { month: next.month, giving: last.giving, givingTo, fixed: fixedDue(h.fixedCosts, next.month), plans, rates };
+  // A loan without a last month stops when it is repaid.
+  const fixed = fixedDue(h.fixedCosts, next.month).filter((item) => {
+    const f = h.fixedCosts.find((x) => x.id === item.fixedCostId);
+    return !f?.loan || loanStatus(h, f)!.open > 0;
+  });
+  return { month: next.month, giving: last.giving, givingTo, fixed, plans, rates };
 }
 
 export function summarizePlan(available: Cents, plan: PlanInput): PlanSummary {

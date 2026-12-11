@@ -60,8 +60,31 @@ export interface FixedCost {
   order: number;
   /** The account it is debited from; missing means the main account. */
   accountId?: string;
+  /** A loan or instalment plan: the fixed cost is its rate (0.7.0). */
+  loan?: Loan;
   archived?: boolean;
   createdAt: string;
+}
+
+/**
+ * A loan or an instalment plan behind a fixed cost. Repaid is what was repaid
+ * before the app plus every confirmed rate; open is the rest. With interest a
+ * rate is not all repayment: then the open debt is set from the bank statement
+ * now and then, which sets `correction`.
+ */
+export interface Loan {
+  /** The amount borrowed, or the debt when the plan began. */
+  total: Cents;
+  /** Repaid before the rates in the app. */
+  repaidBefore: Cents;
+  /** Month of the first rate: due from then. */
+  start: MonthId;
+  /** Month of the last rate, if known: not due after it. */
+  end?: MonthId;
+  /** Interest rate in percent; only information. */
+  interest?: number;
+  /** Set from the bank statement: the part of the rates that was not repayment (negative), or more repaid (positive). */
+  correction?: Cents;
 }
 
 /** A fixed cost as planned for one month (a copy, so later changes to the template leave the month as it was). */

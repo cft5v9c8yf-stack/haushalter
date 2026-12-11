@@ -11,8 +11,8 @@
  * starts at 0. Both sides are computed independently, so the check finds a
  * mistake instead of hiding it.
  */
-import { daysLeftInMonth, type IsoDate, type MonthId } from './dates';
-import type { Account, Balances, Booking, FixedCost, FixedItem, Household, Month, Pot } from './model';
+import { addMonths, daysLeftInMonth, type IsoDate, type MonthId } from './dates';
+import type { Account, Balances, Booking, FixedCost, FixedItem, Household, Loan, Month, Pot } from './model';
 import { sum, type Cents } from './money';
 
 // ------------------------------------------------------------------ months
@@ -183,6 +183,8 @@ export function fixedDue(fixedCosts: readonly FixedCost[], month: MonthId): Fixe
   const m = Number(month.slice(5, 7));
   return fixedCosts
     .filter((f) => !f.archived && (f.rhythm === 'monthly' || f.month === m))
+    // A loan's rate falls due from its first month to its last.
+    .filter((f) => !f.loan || (month >= f.loan.start && (!f.loan.end || month <= f.loan.end)))
     .sort((a, b) => a.day - b.day || a.order - b.order)
     .map((f) => ({ fixedCostId: f.id, name: f.name, amount: f.amount, day: f.day }));
 }
@@ -333,4 +335,48 @@ export function givenInYear(h: Household, year: number): Booking[] {
   return h.bookings
     .filter((b) => b.kind === 'expense' && b.giving && b.date.startsWith(`${year}-`))
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// ------------------------------------------------------------------ loans
+
+export interface LoanStatus {
+  fixedCost: FixedCost;
+  loan: Loan;
+  repaid: Cents;
+  open: Cents;
+  /** Rates confirmed in the app. */
+  rates: number;
+  /** The last rate: as given, or reckoned from what is open and the rate (without interest). */
+  end?: MonthId;
+  /** True when `end` is reckoned, not given. */
+  endReckoned: boolean;
+}
+
+/** Repaid and open of a loan: what was repaid before, plus every confirmed rate. */
+export function loanStatus(h: Household, f: FixedCost, from?: MonthId): LoanStatus | undefined {
+  const loan = f.loan;
+  if (!loan) return undefined;
+  const paid = h.bookings.filter((b) => b.kind === 'expense' && b.fixedCostId === f.id);
+  const repaid = Math.max(0, Math.min(loan.total, loan.repaidBefore + (loan.correction ?? 0) + sum(paid.map((b) => b.amount))));
+  const open = Math.max(0, loan.total - repaid);
+  let end = loan.end;
+  let endReckoned = false;
+  if (!end && open > 0 && f.amount > 0) {
+    const count = Math.ceil(open / f.amount);
+    const step = f.rhythm === 'yearly' ? 12 : 1;
+    let first = from && from > loan.start ? from : loan.start;
+    // This month's rate already confirmed: the next one is the first still to come.
+    if (paid.some((b) => b.month === first)) first = addMonths(first, step);
+    end = addMonths(first, (count - 1) * step);
+    endReckoned = true;
+  }
+  return { fixedCost: f, loan, repaid, open, rates: paid.length, end, endReckoned };
+}
+
+/** The loans still kept, in the order of the fixed costs. */
+export function loans(h: Household, from?: MonthId): LoanStatus[] {
+  return h.fixedCosts
+    .filter((f) => f.loan && !f.archived)
+    .sort((a, b) => a.order - b.order)
+    .map((f) => loanStatus(h, f, from)!);
 }

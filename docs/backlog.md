@@ -6,7 +6,7 @@ Offene Punkte und Wünsche, die noch warten. Neues oben.
 
 - **Gebet vor der Planung:** `PLANNING_PRAYER` in `src/content/prayer.ts` ist leer (`[TEXT VON ANDREAS: Gebet vor der Planung des Monats]`); bis dahin steht im ersten Schritt die vierte Bitte mit Luthers Erklärung.
 - **Wartet auf Entscheidung, Planungsassistent:** „Erwartete Einnahme ergänzen“ (Konzept, Schritt 3) ist nicht gebaut. Haushalter verteilt bisher nur Geld, das schon da ist (das Einkommen des Vormonats); eine erwartete Einnahme müsste als eigener Posten in die Prüfsumme, bis sie eingeht.
-- **Wartet auf Entscheidung, Planungsassistent:** Schulden als eigene Art von Topf mit Tilgungsrate (Konzept, Schritt 7, Röm 13,8) ist nicht gebaut.
+- **Bewusst nicht:** Vermögenswerte, ETF- und andere Sparpläne außerhalb des Girokontos. Haushalter bleibt beim Alltäglichen: Girokonten und Geldbeutel (Andreas, 11.12.2026).
 - **Planungsassistent, später:** Abschluss und Planung als ein Weg auf einer Seite; jetzt führt „Abschließen und … planen“ von der Abschlussseite direkt in den Assistenten.
 - **Eintragen verbessern** (aus dem Blick auf andere Haushaltsbuch-Apps, nur Bedienung und Darstellung): eigenes Zahlenfeld mit Rechnen (12,40 + 3,99), Topf-Kacheln mit Rest, Vorschläge aus früheren Notizen, „Rückgängig“ nach dem Eintragen und Wischen zum Löschen, einen Einkauf auf zwei Töpfe teilen, Geld zwischen Töpfen verschieben, Ring- und Tagesbalken in der Auswertung, Suche in den Einträgen.
 - **Feste Kosten mit Konto:** In der Liste der festen Kosten steht noch nicht, von welchem Konto sie abgehen (nur im Bearbeiten).
@@ -18,6 +18,7 @@ Offene Punkte und Wünsche, die noch warten. Neues oben.
 
 ## Erledigt
 
+- 0.7.0 (11.12.2026): Darlehen und Raten als feste Ausgabe mit Balken (abbezahlt, offen), Restschuld laut Kontoauszug, „Was wir schuldig sind“ beim Planen.
 - 0.6.0 (11.12.2026): Planungsassistent in acht Schritten mit Kurzform, Empfänger der Spende, Dank im Rückblick (Konzept: https://claude.ai/artifact/7vzCzLTeU61n6GKBmdftc9).
 - 0.5.0 (11.12.2026): mehrere Girokonten, Umbuchen, Abgleich je Konto; alte Daten werden zum Konto „Girokonto“.
 - 0.4.2 (11.12.2026): Topf über dem Plan zeigt die Summe.
