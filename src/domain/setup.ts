@@ -3,12 +3,13 @@
  * their plan, savings goals, then account and wallet. The month it is set up
  * in is already under way, so what has already gone out this month is entered
  * as well; the opening balances are chosen so that the computed balances are
- * exactly what was entered.
+ * exactly what was entered. What went out before the setup is booked on the
+ * first account, the main account.
  */
 import { dayInMonth, firstDay, monthOf, type IsoDate, type MonthId } from './dates';
 import { RuleError, type FixedCostInput } from './actions';
 import { fixedDue } from './ledger';
-import { newId, type Booking, type FixedCost, type Household, type Month, type Pot, type SavingsMove } from './model';
+import { newId, type Account, type Booking, type FixedCost, type Household, type Month, type Pot, type SavingsMove } from './model';
 import { assertCents, sum, type Cents } from './money';
 
 export interface SetupFixed extends FixedCostInput {
@@ -43,8 +44,14 @@ export interface SetupInput {
   fixed: SetupFixed[];
   pots: SetupPot[];
   savings: SetupSaving[];
-  account: Cents;
+  /** The accounts with their balance today; the first is the main account. */
+  accounts: SetupAccount[];
   cash: Cents;
+}
+
+export interface SetupAccount {
+  name: string;
+  balance: Cents;
 }
 
 /** The suggestions of the first start: four pots, the goal Urlaub, and the reserve. */
@@ -74,7 +81,7 @@ export interface SetupPreview {
 export function previewSetup(input: SetupInput): SetupPreview {
   const month = monthOf(input.today);
   const due = new Set(fixedDue(input.fixed.map((f, i) => fixedFrom(f, i, '')), month).map((f) => f.fixedCostId));
-  const holdings = input.account + input.cash;
+  const holdings = sum(input.accounts.map((a) => a.balance)) + input.cash;
   const saved = sum(input.savings.map((s) => s.saved));
   const rests = sum(input.pots.map((p) => p.plan - p.spent));
   const openFixed = sum(input.fixed.filter((f, i) => due.has(String(i)) && !f.paidThisMonth).map((f) => f.amount));
@@ -89,7 +96,13 @@ function fixedFrom(f: FixedCostInput, i: number, now: string): FixedCost {
 
 export function setupHousehold(input: SetupInput, now: string): Household {
   const monthId = monthOf(input.today);
-  for (const a of [input.giving, input.account, input.cash]) assertCents(a);
+  for (const a of [input.giving, input.cash, ...input.accounts.map((x) => x.balance)]) assertCents(a);
+  if (input.accounts.length === 0) throw new RuleError('Leg mindestens ein Konto an.');
+  const names = input.accounts.map((a) => a.name.trim());
+  if (names.some((n) => !n)) throw new RuleError('Jedes Konto braucht einen Namen.');
+  if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) throw new RuleError('Zwei Konten haben denselben Namen.');
+  const accounts: Account[] = input.accounts.map((a, i) => ({ id: newId(), name: names[i]!, order: i + 1, opening: a.balance, createdAt: now }));
+  const main = accounts[0]!.id;
   if (input.giving < 0) throw new RuleError('Die Spende kann nicht unter 0 liegen.');
   const potNames = input.pots.map((p) => p.name.trim());
   if (potNames.some((n) => !n)) throw new RuleError('Jeder Topf braucht einen Namen.');
@@ -120,7 +133,7 @@ export function setupHousehold(input: SetupInput, now: string): Household {
 
   const bookings: Booking[] = [];
   if (input.giving > 0 && input.givenThisMonth)
-    bookings.push({ id: newId(), month: monthId, date: firstDay(monthId), amount: input.giving, kind: 'expense', till: 'account', giving: true, createdAt: now });
+    bookings.push({ id: newId(), month: monthId, date: firstDay(monthId), amount: input.giving, kind: 'expense', till: 'account', accountId: main, giving: true, createdAt: now });
   const due = fixedDue(fixedCosts, monthId);
   input.fixed.forEach((f, i) => {
     const fc = fixedCosts[i]!;
@@ -132,6 +145,7 @@ export function setupHousehold(input: SetupInput, now: string): Household {
       amount: fc.amount,
       kind: 'expense',
       till: 'account',
+      accountId: main,
       fixedCostId: fc.id,
       note: fc.name,
       createdAt: now,
@@ -149,6 +163,7 @@ export function setupHousehold(input: SetupInput, now: string): Household {
         amount: p.spent,
         kind: 'expense',
         till: 'account',
+        accountId: main,
         potId: potsRunning[i]!.id,
         note: 'Bis zur Einrichtung',
         createdAt: now,
@@ -174,10 +189,11 @@ export function setupHousehold(input: SetupInput, now: string): Household {
     start: preview.notDistributed,
     releasedAt: now,
   };
-  // Opening balances: what was entered, plus what the setup books as already gone out (all from the account).
-  const accountOut = sum(bookings.map((b) => b.amount));
+  // Opening balances: what was entered, plus what the setup books as already gone out (all from the main account).
+  accounts[0]!.opening += sum(bookings.map((b) => b.amount));
   return {
-    settings: { id: 'me', setupDone: true, opening: { account: input.account + accountOut, cash: input.cash }, averageMonths: 3, createdAt: now },
+    settings: { id: 'me', setupDone: true, opening: { cash: input.cash }, averageMonths: 3, createdAt: now },
+    accounts,
     pots: [...potsRunning, ...potsSaving],
     fixedCosts,
     months: [month],

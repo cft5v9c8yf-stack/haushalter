@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useAct } from '../../app/useAct';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
@@ -22,6 +22,9 @@ export function PotNewPage() {
   const month = openMonth(h);
   const hasReserve = h.pots.some((p) => p.kind === 'reserve' && !p.archived);
   const [kind, setKind] = useState<PotKind>('monthly');
+  // From the planning assistant: back there afterwards.
+  const back = (useLocation().state as { back?: string; label?: string } | null) ?? {};
+  const backTo = back.back ?? '/toepfe';
   const [name, setName] = useState('');
   const [plan, setPlan] = useState<Cents | null>(null);
   const [target, setTarget] = useState<Cents | null>(null);
@@ -44,12 +47,12 @@ export function PotNewPage() {
       );
       return kind === 'monthly' && month && plan ? setPotPlan(household, pot.id, plan) : household;
     }, 'Angelegt');
-    if (ok) void navigate('/toepfe', { replace: true });
+    if (ok) void navigate(backTo, { replace: true });
   };
 
   return (
     <>
-      <PageHead title="Anlegen" back={{ to: '/toepfe', label: 'Töpfe' }} />
+      <PageHead title="Anlegen" back={{ to: backTo, label: back.label ?? 'Töpfe' }} />
       <Seg label="Was anlegen" value={kind} options={options} onChange={setKind} full />
       <form
         className="card"

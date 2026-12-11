@@ -5,12 +5,17 @@
  */
 import { addMonths, dayInMonth, firstDay, monthDiff, type IsoDate, type MonthId } from './dates';
 import {
+  activeAccounts,
   averages,
   balances,
+  mainAccount,
   bufferPot,
+  expectedStatus,
   fixedDue,
   freeMoney,
+  givingBookings,
   lastClosedMonth,
+  loanStatus,
   monthlyPots,
   openFixedTotal,
   openGiving,
@@ -21,7 +26,7 @@ import {
   savingsPots,
 } from './ledger';
 import { RuleError } from './actions';
-import { newId, type Booking, type FixedItem, type Household, type Month, type Pot, type SavingsMove } from './model';
+import { newId, type Balances, type Booking, type FixedItem, type Household, type Month, type Pot, type SavingsMove } from './model';
 import { assertCents, sum, type Cents } from './money';
 
 // ------------------------------------------------------------------ close
@@ -29,8 +34,8 @@ import { assertCents, sum, type Cents } from './money';
 export type LeftoverChoice = { action: 'carry' } | { action: 'save'; targetId: string };
 
 export interface CloseInput {
-  /** The balances as they really are (bank statement, counted wallet). */
-  actual: { account: Cents; cash: Cents };
+  /** The balances as they really are (bank statements, counted wallet). An account left out counts as it is in the app. */
+  actual: Balances;
   /** Per running pot with something left: take it along or put it aside. Missing means take along. */
   leftovers: Record<string, LeftoverChoice>;
   /** Day of the close (date of any adjustment). */
@@ -40,9 +45,9 @@ export interface CloseInput {
 export interface ClosePreview {
   month: Month;
   /** Balances according to the app before the adjustment. */
-  app: { account: Cents; cash: Cents };
-  /** Actual − app, per till: negative means less money than the app shows. */
-  difference: { account: Cents; cash: Cents };
+  app: Balances;
+  /** Actual − app, per account and for the wallet: negative means less money than the app shows. */
+  difference: Balances;
   /** Rest per running pot after the adjustment. */
   rests: { pot: Pot; rest: Cents }[];
   carry: Record<string, Cents>;
@@ -55,31 +60,48 @@ export interface ClosePreview {
   blockers: string[];
 }
 
+/** Actual − app, per account and for the wallet. */
+function differences(h: Household, actual: Balances): Balances {
+  const app = balances(h);
+  assertCents(actual.cash);
+  const accounts: Record<string, Cents> = {};
+  for (const a of h.accounts) {
+    const real = actual.accounts[a.id];
+    if (real === undefined) continue;
+    assertCents(real);
+    if (real !== app.accounts[a.id]) accounts[a.id] = real - (app.accounts[a.id] ?? 0);
+  }
+  return { accounts, cash: actual.cash - app.cash };
+}
+
 /** The adjustment bookings for a difference found when reconciling (in the pot for the unforeseen). */
 function adjustmentBookings(h: Household, month: Month, input: CloseInput, now: string): Booking[] {
-  const app = balances(h);
+  const diff = differences(h, input.actual);
   const buffer = bufferPot(h);
-  const out: Booking[] = [];
-  for (const till of ['account', 'cash'] as const) {
-    assertCents(input.actual[till]);
-    const diff = input.actual[till] - app[till];
-    if (diff === 0) continue;
-    if (!buffer) throw new RuleError('Für den Ausgleich fehlt der Topf für Unvorhergesehenes.');
-    out.push({
+  const items: { diff: Cents; accountId?: string; note: string }[] = [
+    ...activeAccounts(h, true)
+      .filter((a) => diff.accounts[a.id])
+      .map((a) => ({ diff: diff.accounts[a.id]!, accountId: a.id, note: h.accounts.length > 1 ? `Ausgleich ${a.name}` : 'Ausgleich Konto' })),
+    ...(diff.cash !== 0 ? [{ diff: diff.cash, note: 'Ausgleich Geldbeutel' }] : []),
+  ];
+  if (items.length && !buffer) throw new RuleError('Für den Ausgleich fehlt der Topf für Unvorhergesehenes.');
+  return items.map((it) => {
+    const b: Booking = {
       id: newId(),
       month: month.id,
       date: input.date,
       // Less money than the app shows is an expense; more is an expense below zero (it adds to the pot).
-      amount: -diff,
+      amount: -it.diff,
       kind: 'expense',
-      till,
-      potId: buffer.id,
+      till: it.accountId ? 'account' : 'cash',
+      potId: buffer!.id,
       adjustment: true,
-      note: till === 'account' ? 'Ausgleich Konto' : 'Ausgleich Geldbeutel',
+      note: it.note,
       createdAt: now,
-    });
-  }
-  return out;
+    };
+    if (it.accountId) b.accountId = it.accountId;
+    return b;
+  });
 }
 
 /**
@@ -87,7 +109,7 @@ function adjustmentBookings(h: Household, month: Month, input: CloseInput, now: 
  * app shows, the difference is booked as an adjustment in the pot for the
  * unforeseen, as at the close.
  */
-export function reconcile(h: Household, actual: { account: Cents; cash: Cents }, date: IsoDate, now: string): Household {
+export function reconcile(h: Household, actual: Balances, date: IsoDate, now: string): Household {
   const month = openMonth(h);
   if (!month) throw new RuleError('Gerade ist kein Monat offen.');
   const adjustments = adjustmentBookings(h, month, { actual, leftovers: {}, date }, now);
@@ -119,14 +141,16 @@ export function previewClose(h: Household, input: CloseInput, now = ''): ClosePr
   const openFixed = openFixedTotal(h, month);
   if (openFixed > 0) blockers.push('Bestätige zuerst die offenen festen Kosten oder nimm sie aus diesem Monat heraus.');
   if (openGiving(h, month) > 0) blockers.push('Die Spende dieses Monats ist noch nicht eingetragen.');
+  for (const e of expectedStatus(h, month).filter((x) => x.state === 'open'))
+    blockers.push(`${e.item.note} ist noch nicht eingegangen. Trag die Einnahme ein, oder streich sie, wenn sie diesen Monat nicht kommt.`);
   for (const s of saved) {
     const target = adjusted.pots.find((p) => p.id === s.targetId);
     if (!target || target.kind === 'monthly') blockers.push('Wähle, wofür zurückgelegt wird.');
   }
   return {
     month,
-    app: { account: app.account, cash: app.cash },
-    difference: { account: input.actual.account - app.account, cash: input.actual.cash - app.cash },
+    app: { accounts: app.accounts, cash: app.cash },
+    difference: differences(h, input.actual),
     rests,
     carry,
     saved,
@@ -157,7 +181,7 @@ export function closeMonth(h: Household, input: CloseInput, now: string): Househ
     status: 'closed',
     closedAt: now,
     closing: {
-      actual: { ...input.actual },
+      actual: { accounts: { ...balances(h).accounts, ...input.actual.accounts }, cash: input.actual.cash },
       carry: preview.carry,
       saved: preview.saved,
       covered: preview.covered,
@@ -174,16 +198,31 @@ export function closeMonth(h: Household, input: CloseInput, now: string): Househ
 
 // ------------------------------------------------------------------ plan
 
+/** One recipient of the giving: the church, a mission, a neighbour in need. */
+export interface Recipient {
+  name: string;
+  amount: Cents;
+}
+
 export interface PlanInput {
   month: MonthId;
   giving: Cents;
+  /** Optional: the giving split among recipients; then it adds up to `giving`. */
+  givingTo?: Recipient[];
+  /** Optional: what the household thanks for, looking back on the closed month. */
+  thanks?: string;
+  /** Optional: income planned with before it comes in, such as the salary at the end of the month. */
+  expected?: { note: string; amount: Cents }[];
   fixed: FixedItem[];
   plans: Record<string, Cents>;
   rates: Record<string, Cents>;
 }
 
 export interface PlanSummary {
+  /** What is there to distribute, with the expected income. */
   available: Cents;
+  /** Of it: expected, not yet come in. */
+  expected: Cents;
   giving: Cents;
   fixed: Cents;
   pots: Cents;
@@ -226,16 +265,28 @@ export function draftPlan(h: Household): PlanInput | undefined {
   for (const pot of monthlyPots(h)) plans[pot.id] = last.plans[pot.id] ?? 0;
   const rates: Record<string, Cents> = {};
   for (const pot of savingsPots(h)) rates[pot.id] = last.rates[pot.id] ?? 0;
-  return { month: next.month, giving: last.giving, fixed: fixedDue(h.fixedCosts, next.month), plans, rates };
+  // The recipients of last month, if the giving was split.
+  const given = givingBookings(h, last.id);
+  const givingTo = given.length > 0 && given.every((b) => b.note) ? given.map((b) => ({ name: b.note!, amount: b.amount })) : undefined;
+  // A loan without a last month stops when it is repaid.
+  const fixed = fixedDue(h.fixedCosts, next.month).filter((item) => {
+    const f = h.fixedCosts.find((x) => x.id === item.fixedCostId);
+    return !f?.loan || loanStatus(h, f)!.open > 0;
+  });
+  // What was expected last month is expected again (the salary comes every month).
+  const expected = (last.expected ?? []).filter((e) => !e.dropped).map((e) => ({ note: e.note, amount: e.amount }));
+  return { month: next.month, giving: last.giving, givingTo, expected: expected.length ? expected : undefined, fixed, plans, rates };
 }
 
-export function summarizePlan(available: Cents, plan: PlanInput): PlanSummary {
+export function summarizePlan(fromLastMonth: Cents, plan: PlanInput): PlanSummary {
+  const expected = sum((plan.expected ?? []).map((e) => e.amount));
+  const available = fromLastMonth + expected;
   const giving = plan.giving;
   const fixed = sum(plan.fixed.map((f) => f.amount));
   const pots = sum(Object.values(plan.plans));
   const rates = sum(Object.values(plan.rates));
   const distributed = giving + fixed + pots + rates;
-  return { available, giving, fixed, pots, rates, distributed, free: available - distributed };
+  return { available, expected, giving, fixed, pots, rates, distributed, free: available - distributed };
 }
 
 /** The averages to offer when planning: from the closed months before the planned one. */
@@ -250,6 +301,12 @@ export function planAverages(h: Household, month: MonthId) {
 export function releaseMonth(h: Household, plan: PlanInput, now: string): Household {
   const next = nextToPlan(h);
   if (!next || next.month !== plan.month) throw new RuleError('Dieser Monat ist nicht an der Reihe.');
+  const expected = (plan.expected ?? []).filter((e) => e.amount > 0 || e.note.trim());
+  for (const e of expected) {
+    assertCents(e.amount);
+    if (e.amount <= 0) throw new RuleError('Eine erwartete Einnahme braucht einen Betrag.');
+    if (!e.note.trim()) throw new RuleError('Gib der erwarteten Einnahme einen Namen, etwa „Gehalt“.');
+  }
   const amounts = [plan.giving, ...plan.fixed.map((f) => f.amount), ...Object.values(plan.plans), ...Object.values(plan.rates)];
   for (const a of amounts) {
     assertCents(a);
@@ -257,6 +314,13 @@ export function releaseMonth(h: Household, plan: PlanInput, now: string): Househ
   }
   const summary = summarizePlan(next.available, plan);
   if (summary.free !== 0) throw new RuleError('Erst wenn nichts mehr frei ist, kann der Monat freigegeben werden.');
+  const recipients = (plan.givingTo ?? []).filter((r) => r.amount > 0);
+  for (const r of recipients) {
+    assertCents(r.amount);
+    if (!r.name.trim()) throw new RuleError('Jeder Empfänger der Spende braucht einen Namen.');
+  }
+  if (recipients.length > 0 && sum(recipients.map((r) => r.amount)) !== plan.giving)
+    throw new RuleError('Die Empfänger ergeben zusammen nicht die Spende.');
   const date = firstDay(plan.month);
   const plans = Object.fromEntries(Object.entries(plan.plans).filter(([, v]) => v > 0));
   const rates = Object.fromEntries(Object.entries(plan.rates).filter(([, v]) => v > 0));
@@ -270,10 +334,31 @@ export function releaseMonth(h: Household, plan: PlanInput, now: string): Househ
     fixed: plan.fixed.map((f) => ({ fixedCostId: f.fixedCostId, name: f.name, amount: f.amount, day: f.day })),
     start: 0,
     releasedAt: now,
+    ...(expected.length ? { expected: expected.map((e) => ({ id: newId(), note: e.note.trim(), amount: e.amount })) } : {}),
   };
   const bookings: Booking[] = [];
-  if (plan.giving > 0)
-    bookings.push({ id: newId(), month: plan.month, date, amount: plan.giving, kind: 'expense', till: 'account', giving: true, createdAt: now });
+  const gifts: { amount: Cents; note?: string }[] = recipients.length > 0 ? recipients.map((r) => ({ amount: r.amount, note: r.name.trim() })) : [{ amount: plan.giving }];
+  for (const g of gifts)
+    if (g.amount > 0)
+      bookings.push({
+        id: newId(),
+        month: plan.month,
+        date,
+        amount: g.amount,
+        kind: 'expense',
+        till: 'account',
+        accountId: mainAccount(h)?.id,
+        giving: true,
+        ...(g.note ? { note: g.note } : {}),
+        createdAt: now,
+      });
+  const last = lastClosedMonth(h)!;
+  const thanks = plan.thanks?.trim();
+  const months = h.months.map((m) => {
+    if (m.id !== last.id || (m.thanks ?? '') === (thanks ?? '')) return m;
+    const { thanks: _, ...rest } = m;
+    return thanks ? { ...rest, thanks } : rest;
+  });
   const moves: SavingsMove[] = Object.entries(rates).map(([potId, amount]) => ({
     id: newId(),
     potId,
@@ -283,7 +368,7 @@ export function releaseMonth(h: Household, plan: PlanInput, now: string): Househ
     source: 'rate',
     createdAt: now,
   }));
-  return { ...h, months: [...h.months, month], bookings: [...h.bookings, ...bookings], savings: [...h.savings, ...moves] };
+  return { ...h, months: [...months, month], bookings: [...h.bookings, ...bookings], savings: [...h.savings, ...moves] };
 }
 
 /** The day a fixed item falls due in its month. */

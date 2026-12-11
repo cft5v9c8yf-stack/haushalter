@@ -4,13 +4,14 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useAct } from '../../app/useAct';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
-import { RuleError } from '../../domain/actions';
+import { RuleError, setExpectedDropped } from '../../domain/actions';
 import { addMonths, formatDayMonth, lastDay, monthLong, monthName, type IsoDate } from '../../domain/dates';
-import { balances, bufferPot, lastClosedMonth, openMonth, savingsPots } from '../../domain/ledger';
+import { bufferPot, expectedStatus, lastClosedMonth, openMonth, savingsPots } from '../../domain/ledger';
 import { formatEuro, sum, type Cents } from '../../domain/money';
 import { closeMonth, nextToPlan, previewClose, type ClosePreview, type LeftoverChoice } from '../../domain/monthFlow';
 import { AmountField, Note, Seg } from '../../ui/bits';
 import { PageHead } from '../../ui/PageHeader';
+import { rowDifference, tillRows, toBalances, typedFromApp, type Typed } from './tills';
 
 export function Step({ no, title, children, end }: { no: number; title: string; children: ReactNode; end?: ReactNode }) {
   return (
@@ -37,23 +38,24 @@ export function MonthPage() {
   const act = useAct();
   const navigate = useNavigate();
   const month = openMonth(h);
-  const app = balances(h);
-  const [actual, setActual] = useState<{ account: Cents | null; cash: Cents | null }>({ account: app.account, cash: app.cash });
+  const rows = tillRows(h);
+  const [typed, setTyped] = useState<Typed>(() => typedFromApp(rows));
+  const actual = toBalances(rows, typed);
   const [leftovers, setLeftovers] = useState<Record<string, LeftoverChoice>>({});
   const targets = savingsPots(h);
   const firstTarget = targets.find((p) => p.kind === 'goal') ?? targets[0];
 
   const date: IsoDate = month ? (today < lastDay(month.id) ? today : lastDay(month.id)) : today;
-  const ready = actual.account !== null && actual.cash !== null;
   const preview = useMemo<ClosePreview | null>(() => {
-    if (!month || !ready) return null;
+    const given = toBalances(tillRows(h), typed);
+    if (!month || !given) return null;
     try {
-      return previewClose(h, { actual: { account: actual.account!, cash: actual.cash! }, leftovers, date });
+      return previewClose(h, { actual: given, leftovers, date });
     } catch (e) {
       if (e instanceof RuleError) return null;
       throw e;
     }
-  }, [h, month, ready, actual, leftovers, date]);
+  }, [h, month, typed, leftovers, date]);
 
   if (!month) {
     if (nextToPlan(h)) return <Navigate to="/monat/planen" replace />;
@@ -67,15 +69,16 @@ export function MonthPage() {
   }
 
   const next = addMonths(month.id, 1);
+  const expected = expectedStatus(h, month);
   const running = today < lastDay(month.id);
   const buffer = bufferPot(h);
   const covered = preview ? sum(Object.values(preview.covered)) : 0;
 
   const close = async () => {
-    if (!preview || preview.blockers.length > 0) return;
+    if (!preview || !actual || preview.blockers.length > 0) return;
     if (!ask(`${monthName(month.id)} abschließen? Danach lässt er sich nicht mehr ändern.`)) return;
     const ok = await act(
-      (x) => closeMonth(x, { actual: { account: actual.account!, cash: actual.cash! }, leftovers, date }, nowIso()),
+      (x) => closeMonth(x, { actual, leftovers, date }, nowIso()),
       `${monthName(month.id)} abgeschlossen`,
     );
     if (ok) void navigate('/monat/planen');
@@ -86,30 +89,33 @@ export function MonthPage() {
       <PageHead title={`${monthName(month.id)} abschließen`} line={monthLong(month.id)} />
       {running && (
         <p className="hint">
-          Der {monthName(month.id)} läuft bis zum {formatDayMonth(lastDay(month.id))}. Schließ ihn ab, wenn die letzten Einträge drin sind und der
-          Kontoauszug da ist.
+          Der {monthName(month.id)} läuft bis zum {formatDayMonth(lastDay(month.id))}. Schließ ihn ab, wenn die letzten Einträge drin sind und{' '}
+          {rows.length > 2 ? 'die Kontoauszüge da sind' : 'der Kontoauszug da ist'}.
         </p>
       )}
 
       <Step no={1} title="Abgleichen">
-        <p className="hint">Schau auf den Kontoauszug und zähl den Geldbeutel. Stimmt etwas nicht, wird der Unterschied ausgeglichen.</p>
-        {(['account', 'cash'] as const).map((till) => {
-          const diff = preview?.difference[till] ?? 0;
+        <p className="hint">
+          Schau auf {rows.length > 2 ? 'die Kontoauszüge' : 'den Kontoauszug'} und zähl den Geldbeutel. Stimmt etwas nicht, wird der Unterschied
+          ausgeglichen.
+        </p>
+        {rows.map((row) => {
+          const diff = rowDifference(preview?.difference, row.key);
           return (
-            <div key={till} className="reconcile">
+            <div key={row.key} className="reconcile">
               <div className="kv">
-                <span>{till === 'account' ? 'Konto' : 'Geldbeutel'} laut App</span>
-                <span className="num">{formatEuro(app[till])}</span>
+                <span>{row.label} laut App</span>
+                <span className="num">{formatEuro(row.app)}</span>
               </div>
               <AmountField
-                label={`${till === 'account' ? 'Konto' : 'Geldbeutel'} tatsächlich`}
-                cents={actual[till]}
-                onCents={(c) => setActual((a) => ({ ...a, [till]: c }))}
-                allowNegative={till === 'account'}
+                label={`${row.label} tatsächlich`}
+                cents={typed[row.key] ?? null}
+                onCents={(c) => setTyped((t) => ({ ...t, [row.key]: c }))}
+                allowNegative={row.allowNegative}
                 hint={
                   diff !== 0
                     ? `${differenceText(diff)}. Wird als Ausgleich ${diff < 0 ? 'unter' : 'zu'} ${buffer?.name ?? 'Unvorhergesehenes'} gebucht.`
-                    : actual[till] !== null
+                    : typed[row.key] !== null
                       ? 'Stimmt überein.'
                       : undefined
                 }
@@ -120,7 +126,7 @@ export function MonthPage() {
       </Step>
 
       <Step no={2} title="Was übrig ist">
-        {!preview && <p className="hint">Erst wenn beide Beträge stimmen, steht hier, was übrig ist.</p>}
+        {!preview && <p className="hint">Erst wenn alle Beträge eingetragen sind, steht hier, was übrig ist.</p>}
         {preview && (
           <>
             {preview.rests.length === 0 && <p className="hint">Kein Topf in diesem Monat.</p>}
@@ -215,6 +221,48 @@ export function MonthPage() {
           </>
         )}
       </Step>
+
+      {expected.length > 0 && (
+        <section className="card" aria-label="Erwartete Einnahmen">
+          <div className="label-caps">Erwartete Einnahmen</div>
+          {expected.map((x) => (
+            <div key={x.item.id} className="plan-row">
+              <span>
+                <span className="plan-name">{x.item.note}</span>
+                <span className="list-meta">
+                  {x.state === 'received'
+                    ? `eingegangen · ${formatEuro(x.received)}`
+                    : x.state === 'dropped'
+                      ? `gestrichen · ${formatEuro(x.item.amount)} fehlen in „Noch nicht verteilt“`
+                      : `erwartet · ${formatEuro(x.item.amount)}`}
+                </span>
+              </span>
+              {x.state === 'open' && (
+                <span className="button-col">
+                  <Link to="/eintragen" state={{ expectedId: x.item.id }} className="btn small">
+                    Eingegangen eintragen
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => {
+                      if (ask(`${x.item.note} kommt diesen Monat nicht? Dann fehlen ${formatEuro(x.item.amount)}; der Abschluss gleicht es aus dem neuen Monat aus.`))
+                        void act((h2) => setExpectedDropped(h2, x.item.id, true), 'Gestrichen');
+                    }}
+                  >
+                    Kommt nicht
+                  </button>
+                </span>
+              )}
+              {x.state === 'dropped' && (
+                <button type="button" className="btn small" onClick={() => void act((h2) => setExpectedDropped(h2, x.item.id, false), 'Wieder erwartet')}>
+                  Doch erwarten
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
 
       {preview && preview.blockers.length > 0 && (
         <Note>

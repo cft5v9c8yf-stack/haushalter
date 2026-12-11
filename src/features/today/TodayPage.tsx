@@ -3,15 +3,15 @@ import { nowIso, useToday } from '../../app/useToday';
 import { useAct } from '../../app/useAct';
 import { useHousehold } from '../../data/StoreContext';
 import { giveNow } from '../../domain/actions';
-import { formatDayMonth, formatLong, monthName } from '../../domain/dates';
+import { addMonths, formatDayMonth, formatLong, lastDay, monthName } from '../../domain/dates';
 import {
+  activeAccounts,
   balances,
+  expectedStatus,
   fixedStatus,
   freeMoney,
   givingStatus,
-  monthlyPots,
   openMonth,
-  potBudget,
   potRest,
   potsOfMonth,
   restsTotal,
@@ -21,7 +21,8 @@ import { nextToPlan } from '../../domain/monthFlow';
 
 import { Icon, IconDisc } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
-import { PotLine } from '../pots/PotLine';
+import { PotTiles } from './PotTiles';
+import { CASH_KEY, tillRows } from '../month/tills';
 
 export function TodayPage() {
   const h = useHousehold();
@@ -31,9 +32,13 @@ export function TodayPage() {
   const b = balances(h);
   const tills = (
     <div className="tills">
-      <span>
-        Konto <b className="num">{formatEuro(b.account)}</b>
-      </span>
+      {tillRows(h)
+        .filter((r) => r.key !== CASH_KEY)
+        .map((r) => (
+          <span key={r.key}>
+            {r.label} <b className="num">{formatEuro(r.app)}</b>
+          </span>
+        ))}
       <span>
         Geldbeutel <b className="num">{formatEuro(b.cash)}</b>
       </span>
@@ -46,7 +51,7 @@ export function TodayPage() {
       <>
         <PageHead line={formatLong(today)} />
         <section className="card">
-          <div className="label-caps">{next ? `Für ${monthName(next.month)} zu verteilen` : 'Auf Konto und im Geldbeutel'}</div>
+          <div className="label-caps">{next ? `Für ${monthName(next.month)} zu verteilen` : `Auf ${activeAccounts(h, true).length > 1 ? 'den Konten' : 'Konto'} und im Geldbeutel`}</div>
           <div className="big-sum">{formatEuro(next ? next.available : b.total)}</div>
           {tills}
         </section>
@@ -54,8 +59,8 @@ export function TodayPage() {
           <Link to="/monat/planen" className="row-card">
             <IconDisc name="month" />
             <span className="row-card-text">
-              <span className="row-card-title">{monthName(next.month)} planen</span>
-              <span className="row-card-line">Zuerst geben, dann feste Kosten, dann Töpfe, dann zurücklegen</span>
+              <span className="row-card-title">Der {monthName(next.month)} beginnt</span>
+              <span className="row-card-line">Mit Wort und Gebet planen</span>
             </span>
             <span className="chev">
               <Icon name="chevronRight" plain />
@@ -72,7 +77,6 @@ export function TodayPage() {
   const days = [...new Set(openFixed.map((s) => s.item.day))];
   const free = freeMoney(h, month);
   const pots = potsOfMonth(h, month).filter((p) => !p.archived || potRest(h, month, p.id) !== 0);
-  const noPots = monthlyPots(h).length === 0;
 
   return (
     <>
@@ -82,6 +86,36 @@ export function TodayPage() {
         <div className="big-sum">{formatEuro(restsTotal(h, month))}</div>
         {tills}
       </section>
+
+      {expectedStatus(h, month)
+        .filter((x) => x.state === 'open')
+        .map((x) => (
+          <Link key={x.item.id} to="/eintragen" state={{ expectedId: x.item.id }} className="row-card">
+            <IconDisc name="income" />
+            <span className="row-card-text">
+              <span className="row-card-title">
+                Erwartet: {x.item.note} · {formatEuroShort(x.item.amount)}
+              </span>
+              <span className="row-card-line">Eintragen, wenn es eingegangen ist</span>
+            </span>
+            <span className="chev">
+              <Icon name="chevronRight" plain />
+            </span>
+          </Link>
+        ))}
+
+      {today > lastDay(month.id) && (
+        <Link to="/monat" className="row-card">
+          <IconDisc name="month" />
+          <span className="row-card-text">
+            <span className="row-card-title">Der {monthName(addMonths(month.id, 1))} beginnt</span>
+            <span className="row-card-line">Den {monthName(month.id)} abschließen, dann mit Wort und Gebet planen</span>
+          </span>
+          <span className="chev">
+            <Icon name="chevronRight" plain />
+          </span>
+        </Link>
+      )}
 
       {month.giving > 0 &&
         (giving.given ? (
@@ -145,17 +179,7 @@ export function TodayPage() {
         </Link>
       )}
 
-      <section className="card" aria-labelledby="pots-today">
-        <div className="card-head">
-          <h2 id="pots-today">Töpfe</h2>
-          <Link to="/toepfe">Alle Töpfe</Link>
-        </div>
-        {noPots ? (
-          <p className="list-empty">Noch kein Topf angelegt.</p>
-        ) : (
-          pots.map((p) => <PotLine key={p.id} name={p.name} rest={potRest(h, month, p.id)} budget={potBudget(month, p.id)} />)
-        )}
-      </section>
+      <PotTiles month={month} pots={pots} />
 
       <Link to="/eintragen" className="btn primary wide">
         Ausgabe eintragen

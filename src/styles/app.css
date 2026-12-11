@@ -241,6 +241,173 @@ button.link-like {
 }
 
 /* ------------------------------------------------------------ pots and bars */
+.pot-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+.pot-tile {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  min-height: 132px;
+  border-radius: var(--radius-m);
+  background: var(--warm-soft);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  text-decoration: none;
+}
+.pot-tile-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--tile-fill);
+  transition: height 0.3s ease;
+}
+.pot-tile-text {
+  position: relative;
+  min-height: 132px;
+  box-sizing: border-box;
+  padding: 12px 12px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pot-tile-name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.pot-tile-rest {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+.pot-tile-budget {
+  display: block;
+  font-size: 0.9rem;
+}
+.card-head button.text-link {
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--link);
+}
+.card-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: -10px;
+}
+/* Arranging the tiles on Heute: drag a tile, its tools sit in its corner. */
+.pot-tile-slot {
+  position: relative;
+  display: flex;
+}
+button.pot-tile.is-arranged {
+  appearance: none;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border: 1.5px dashed var(--icon-gold);
+}
+button.pot-tile.is-dragging {
+  cursor: grabbing;
+  transform: scale(1.04);
+  box-shadow: 0 8px 22px var(--glass-shadow);
+  z-index: 2;
+}
+.pot-tile-tools {
+  position: absolute;
+  left: 1.5px;
+  right: 1.5px;
+  bottom: 1.5px;
+  height: 44px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  z-index: 3;
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 calc(var(--radius-m) - 1.5px) calc(var(--radius-m) - 1.5px);
+  overflow: hidden;
+  background: var(--sheet);
+}
+.pot-tile-tools button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  cursor: pointer;
+}
+.pot-tile-tools button + button {
+  border-left: 1px solid var(--rule);
+}
+.pot-tile-tools button:active {
+  background: var(--warm-soft);
+}
+.pot-tiles.many .tool-label {
+  display: none;
+}
+.pot-tiles.many .pot-tile-slot[style*='span'] .tool-label {
+  display: inline;
+}
+/* Room for the tools below the name while arranging. */
+button.pot-tile.is-arranged .pot-tile-text {
+  padding-bottom: 52px;
+}
+.pot-tiles.many button.pot-tile.is-arranged,
+.pot-tiles.many button.pot-tile.is-arranged .pot-tile-text {
+  min-height: 104px;
+}
+
+/* Five pots and more: three to a row and lower, so Heute stays short. */
+.pot-tiles.many {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pot-tiles.many .pot-tile,
+.pot-tiles.many .pot-tile-text {
+  min-height: 92px;
+}
+.pot-tiles.many .pot-tile-text {
+  padding: 9px 9px 8px;
+  gap: 4px;
+}
+.pot-tiles.many .pot-tile-name {
+  font-size: 0.88rem;
+}
+.pot-tiles.many .pot-tile-rest {
+  font-size: 1.2rem;
+}
+.pot-tiles.many .pot-tile-budget {
+  font-size: 0.78rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pot-tile-fill {
+    transition: none;
+  }
+}
 .pot-line {
   display: block;
   padding: 9px 0;
@@ -983,4 +1150,174 @@ a.btn:not(.primary):not(.quiet):not(.link) {
 }
 .table td.over {
   color: var(--muted);
+}
+
+/* ------------------------------------------------------------ planning assistant */
+/* A thin line for the way through the steps: no dots, no ticks. */
+.assist-progress {
+  height: 3px;
+  background: var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 2px 0 14px;
+}
+.assist-progress span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.2s ease;
+}
+.assist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 8px;
+}
+.assist-head h2 {
+  margin: 0;
+  flex: 1 1 100%;
+}
+.assist-line {
+  font-family: var(--sans);
+  color: var(--muted);
+  font-size: 0.9rem;
+  flex: 1;
+}
+.assist-free {
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.assist-free b {
+  color: var(--ink);
+  margin-left: 4px;
+}
+.assist-still .verse blockquote {
+  font-size: 1.15rem;
+}
+.assist-prayer p {
+  margin: 6px 0;
+}
+.assist-lines {
+  white-space: pre-line;
+}
+.assist-petition {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.assist-nav {
+  margin-top: 18px;
+}
+.assist-promise {
+  margin: 24px 0;
+}
+.assist-promise .verse blockquote {
+  font-size: 1.2rem;
+}
+.assist-overview {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+.assist-ring {
+  width: 112px;
+  height: 112px;
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: baseline;
+}
+.plan-name.strong {
+  font-weight: 700;
+}
+.recipient-row > .input {
+  flex: 1;
+  min-width: 0;
+}
+textarea.input {
+  min-height: 72px;
+  resize: vertical;
+  padding-top: 8px;
+}
+/* Two at the table: on the iPad the word stands beside the work. */
+@media (min-width: 900px) {
+  .assist-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .assist-word {
+    position: sticky;
+    top: 16px;
+  }
+}
+@media (max-width: 559px) {
+  .assist-overview {
+    grid-template-columns: 1fr;
+  }
+  .assist-ring {
+    justify-self: center;
+  }
+}
+.thanks-item p {
+  margin: 2px 0 10px;
+  white-space: pre-line;
+}
+
+/* ------------------------------------------------------------ loans */
+.loan {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.loan:last-child {
+  border-bottom: 0;
+}
+.loan-bar {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--rule);
+  overflow: hidden;
+  margin: 6px 0 4px;
+}
+.loan-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.loan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.swatch.repaid {
+  background: var(--accent);
+}
+.swatch.open {
+  background: var(--rule);
+}
+.assist-sub {
+  font-size: 1.05rem;
+  margin: 22px 0 4px;
+}
+.loan .link-like {
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+.button-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none !important;
 }

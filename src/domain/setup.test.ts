@@ -20,7 +20,7 @@ const input: SetupInput = {
     { name: 'Urlaub', kind: 'goal', saved: euro(600), target: euro(1500), targetMonth: '2027-07', rate: euro(150) },
     { name: 'Rücklage', kind: 'reserve', saved: euro(380), rate: 0 },
   ],
-  account: euro(1500),
+  accounts: [{ name: 'Girokonto', balance: euro(1500) }],
   cash: euro(46.4),
 };
 
@@ -67,7 +67,7 @@ describe('setup in the middle of a month', () => {
   });
 
   it('works also when more is planned than is there (not distributed below 0)', () => {
-    const tight = setupHousehold({ ...input, account: euro(1000) }, 'x');
+    const tight = setupHousehold({ ...input, accounts: [{ name: 'Girokonto', balance: euro(1000) }] }, 'x');
     expect(freeMoney(tight, openMonth(tight)!)).toBe(euro(-401.6));
     expect(checksum(tight).diff).toBe(0);
   });

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useAct } from '../../app/useAct';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
-import { movePot, putAside, setPotArchived, setPotPlan, takeBack, updatePot } from '../../domain/actions';
+import { movePot, putAside, setPotArchived, setPotPlan, setPotTile, takeBack, updatePot } from '../../domain/actions';
 import { addMonths, formatNumeric, monthLong, monthName, monthNameShort, monthOf, type MonthId } from '../../domain/dates';
 import {
   averages,
@@ -14,6 +14,7 @@ import {
   openMonth,
   potBudget,
   potById,
+  potOutflow,
   potRest,
   potSpent,
   savingsBalance,
@@ -21,7 +22,7 @@ import {
 import type { Household, Month, Pot, SavingsMove } from '../../domain/model';
 import { formatEuro, formatEuroShort, sum, type Cents } from '../../domain/money';
 import { monthsUntil, neededRate } from '../../domain/monthFlow';
-import { AmountField, Bar, Sheet } from '../../ui/bits';
+import { AmountField, Bar, Seg, Sheet } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
 import { MonthSelect } from '../../ui/MonthSelect';
 import { PageHead } from '../../ui/PageHeader';
@@ -202,12 +203,15 @@ function RunningPotSheet({ pot, month, onClose, onArchived }: { pot: Pot; month?
   const h = useHousehold();
   const act = useAct();
   const [name, setName] = useState(pot.name);
+  const [pinned, setPinned] = useState(!pot.unpinned);
+  const [wide, setWide] = useState(!!pot.wide);
   const [plan, setPlan] = useState<Cents | null>(month ? (month.plans[pot.id] ?? 0) : null);
   const before = month ? (month.plans[pot.id] ?? 0) : 0;
   const free = month ? freeMoney(h, month) : 0;
   const save = async () => {
     const ok = await act((x) => {
       let next = updatePot(x, pot.id, { name });
+      if (pinned === !!pot.unpinned || wide !== !!pot.wide) next = setPotTile(next, pot.id, { pinned, wide });
       if (month && plan !== null && plan !== before) next = setPotPlan(next, pot.id, plan);
       return next;
     }, 'Gespeichert');
@@ -232,6 +236,28 @@ function RunningPotSheet({ pot, month, onClose, onArchived }: { pot: Pot; month?
             onCents={setPlan}
             hint={`Mehr Plan kommt aus dem noch nicht Verteilten (jetzt ${formatEuro(free)}); weniger Plan macht Geld frei.`}
           />
+        )}
+        <label className="check-line" style={{ marginTop: 14 }}>
+          <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
+          <span>An „Heute“ anheften</span>
+        </label>
+        {pinned ? (
+          <div className="field">
+            <span className="field-label">Kachel auf „Heute“</span>
+            <Seg
+              label="Kachel auf „Heute“"
+              value={wide ? 'wide' : 'narrow'}
+              options={[
+                { value: 'narrow', label: 'Schmal' },
+                { value: 'wide', label: 'Breit' },
+              ]}
+              onChange={(v) => setWide(v === 'wide')}
+              full
+            />
+            <p className="field-hint">Eine breite Kachel nimmt zwei Plätze ein. Bleibt am Ende einer Reihe Platz, wird die letzte Kachel von selbst breiter.</p>
+          </div>
+        ) : (
+          <p className="field-hint">Der Topf steht dann nur unter „Alle Töpfe“. Er zählt weiter mit.</p>
         )}
         <button type="submit" className="btn primary wide" style={{ marginTop: 14 }} disabled={!name.trim() || plan === null || plan < 0}>
           Änderung speichern
@@ -300,8 +326,11 @@ function history(h: Household, pot: Pot): HistoryItem[] {
       amount: s.amount,
     }));
   const spent = h.bookings
-    .filter((b) => b.kind === 'expense' && b.potId === pot.id)
-    .map((b) => ({ id: b.id, date: b.date, title: b.note ? `Ausgegeben · ${b.note}` : 'Ausgegeben', amount: -b.amount }));
+    .filter((b) => (b.kind === 'expense' || b.kind === 'refund') && b.potId === pot.id)
+    .map((b) => {
+      const word = b.kind === 'refund' ? 'Erstattet' : 'Ausgegeben';
+      return { id: b.id, date: b.date, title: b.note ? `${word} · ${b.note}` : word, amount: -potOutflow(b) };
+    });
   return [...moves, ...spent].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }
 
@@ -329,6 +358,11 @@ function SavingPot({ pot }: { pot: Pot }) {
           {goal && pot.target !== undefined && <span className="big-sum-of"> von {formatEuroShort(pot.target)}</span>}
         </div>
         {goal && pot.target !== undefined && <Bar value={balance} max={pot.target} />}
+        {balance < 0 && (
+          <p className="field-hint">
+            Hier ist {formatEuro(-balance)} mehr ausgegeben, als zurückgelegt war. Beim nächsten Planen kannst du es wieder zurücklegen.
+          </p>
+        )}
         {goal && pot.target !== undefined && (
           <div className="kv">
             <span>Noch offen</span>

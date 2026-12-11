@@ -5,11 +5,28 @@
 import type { IsoDate, MonthId } from './dates';
 import type { Cents } from './money';
 
-/** The two tills: the bank account and the wallet. */
+/** The two kinds of till: a bank account (one of the accounts) and the wallet. */
 export type Till = 'account' | 'cash';
 
-/** Taking cash from the account is a transfer (withdrawal), never an expense. */
-export type BookingKind = 'expense' | 'income' | 'withdrawal';
+/**
+ * Taking cash from an account is a withdrawal, moving money between two
+ * accounts a transfer; neither is an expense. A refund is money that comes
+ * back for something bought: it goes into the till and back into the pot it
+ * was spent from, not into "noch nicht verteilt".
+ */
+export type BookingKind = 'expense' | 'income' | 'refund' | 'withdrawal' | 'transfer';
+
+/** A bank account (Girokonto). The first by order is the main account: giving and fixed costs go from it unless said otherwise. */
+export interface Account {
+  id: string;
+  name: string;
+  order: number;
+  /** Balance before the first booking (set at setup, or when the account is added). */
+  opening: Cents;
+  /** No longer used; only with a balance of 0. Its history stays. */
+  archived?: boolean;
+  createdAt: string;
+}
 
 /** A running pot of the month, a savings goal, or the reserve. */
 export type PotKind = 'monthly' | 'goal' | 'reserve';
@@ -27,6 +44,10 @@ export interface Pot {
   buffer?: boolean;
   /** No longer planned or offered; its history stays. */
   archived?: boolean;
+  /** Running pot: not pinned to Heute (shown under "Alle Töpfe" only). */
+  unpinned?: boolean;
+  /** Running pot: its tile on Heute takes two places in the grid. */
+  wide?: boolean;
   createdAt: string;
 }
 
@@ -43,8 +64,33 @@ export interface FixedCost {
   /** Yearly: the month (1–12). */
   month?: number;
   order: number;
+  /** The account it is debited from; missing means the main account. */
+  accountId?: string;
+  /** A loan or instalment plan: the fixed cost is its rate (0.7.0). */
+  loan?: Loan;
   archived?: boolean;
   createdAt: string;
+}
+
+/**
+ * A loan or an instalment plan behind a fixed cost. Repaid is what was repaid
+ * before the app plus every confirmed rate; open is the rest. With interest a
+ * rate is not all repayment: then the open debt is set from the bank statement
+ * now and then, which sets `correction`.
+ */
+export interface Loan {
+  /** The amount borrowed, or the debt when the plan began. */
+  total: Cents;
+  /** Repaid before the rates in the app. */
+  repaidBefore: Cents;
+  /** Month of the first rate: due from then. */
+  start: MonthId;
+  /** Month of the last rate, if known: not due after it. */
+  end?: MonthId;
+  /** Interest rate in percent; only information. */
+  interest?: number;
+  /** Set from the bank statement: the part of the rates that was not repayment (negative), or more repaid (positive). */
+  correction?: Cents;
 }
 
 /** A fixed cost as planned for one month (a copy, so later changes to the template leave the month as it was). */
@@ -58,8 +104,8 @@ export interface FixedItem {
 }
 
 export interface Closing {
-  /** The balances as they really were at the close. */
-  actual: { account: Cents; cash: Cents };
+  /** The balances as they really were at the close: per account, and the wallet. */
+  actual: Balances;
   /** Rests taken into the next month, per pot. */
   carry: Record<string, Cents>;
   /** Rests put aside, each into a goal or the reserve. */
@@ -89,6 +135,22 @@ export interface Month {
   releasedAt: string;
   closedAt?: string;
   closing?: Closing;
+  /** "Wofür ich danke", written when the next month was planned (0.6.0). Only on the device. */
+  thanks?: string;
+  /** Income planned before it came in, such as the salary at the end of the month (0.8.0). */
+  expected?: ExpectedIncome[];
+}
+
+/**
+ * An income the month was planned with before it came in. It is received when
+ * an income booking names it (`expectedId`); a difference goes to "noch nicht
+ * verteilt". One that does not come is dropped before the close.
+ */
+export interface ExpectedIncome {
+  id: string;
+  note: string;
+  amount: Cents;
+  dropped?: boolean;
 }
 
 export interface Booking {
@@ -99,8 +161,14 @@ export interface Booking {
   /** Always positive, except for a reconciliation adjustment that adds money (then negative). */
   amount: Cents;
   kind: BookingKind;
-  /** Expense and income: which till. Withdrawal: always from the account into the wallet. */
+  /** Expense and income: which till. Withdrawal and transfer: always 'account'. */
   till: Till;
+  /** Income: the expected income this booking brings in (0.8.0). */
+  expectedId?: string;
+  /** Till 'account', withdrawal and transfer: the account (for a transfer, where the money comes from). */
+  accountId?: string;
+  /** Transfer: the account the money goes to. */
+  toAccountId?: string;
   /** Expense from a pot (running pot, goal or reserve). */
   potId?: string;
   /** Expense confirming a fixed cost of this month. */
@@ -131,15 +199,22 @@ export interface SavingsMove {
 export interface Settings {
   id: 'me';
   setupDone: boolean;
-  /** Balances before the first booking. Set at setup so that the computed balances match what was entered. */
-  opening: { account: Cents; cash: Cents };
+  /** The wallet before the first booking (the accounts keep their own opening). */
+  opening: { cash: Cents };
   /** Closed months for the averages (default 3). */
   averageMonths: number;
   createdAt: string;
 }
 
+/** What is in each account and in the wallet. */
+export interface Balances {
+  accounts: Record<string, Cents>;
+  cash: Cents;
+}
+
 export interface Household {
   settings: Settings;
+  accounts: Account[];
   pots: Pot[];
   fixedCosts: FixedCost[];
   months: Month[];
@@ -149,7 +224,8 @@ export interface Household {
 
 export function emptyHousehold(now: string): Household {
   return {
-    settings: { id: 'me', setupDone: false, opening: { account: 0, cash: 0 }, averageMonths: 3, createdAt: now },
+    settings: { id: 'me', setupDone: false, opening: { cash: 0 }, averageMonths: 3, createdAt: now },
+    accounts: [],
     pots: [],
     fixedCosts: [],
     months: [],

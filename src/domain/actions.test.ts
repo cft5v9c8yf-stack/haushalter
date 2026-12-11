@@ -88,7 +88,7 @@ describe('fixed costs of the month', () => {
     const h = setFixedDropped(h0, item.item.fixedCostId, true);
     expect(freeMoney(h, openMonth(h)!)).toBe(item.item.amount);
     expect(checksum(h).diff).toBe(0);
-    expect(previewClose(h, { actual: { account: 0, cash: 0 }, leftovers: {}, date: '2026-12-31' }).blockers).toHaveLength(1);
+    expect(previewClose(h, { actual: { accounts: {}, cash: 0 }, leftovers: {}, date: '2026-12-31' }).blockers).toHaveLength(1);
   });
 
   it('a new one can be put into the open month, paid from what is not distributed', () => {
@@ -112,7 +112,7 @@ describe('plan, giving and savings in the open month', () => {
 
   it('the giving can be given later where it was not given at the start', () => {
     const h0 = setupHousehold(
-      { today: '2026-12-10', giving: euro(300), givenThisMonth: false, fixed: [], pots: [{ name: 'A', plan: 0, spent: 0 }], savings: [], account: euro(500), cash: 0 },
+      { today: '2026-12-10', giving: euro(300), givenThisMonth: false, fixed: [], pots: [{ name: 'A', plan: 0, spent: 0 }], savings: [], accounts: [{ name: 'Girokonto', balance: euro(500) }], cash: 0 },
       NOW,
     );
     expect(checksum(h0).openGiving).toBe(euro(300));

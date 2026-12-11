@@ -13,6 +13,87 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-11',
+    title: 'Töpfe als Kacheln',
+    changes: [
+      { area: 'Heute', text: 'Die Töpfe stehen als Kacheln nebeneinander. Gefüllt ist, was noch drin ist; mit jeder Ausgabe sinkt der Stand. Ein Tipp öffnet den Topf. Ab fünf Töpfen stehen drei nebeneinander und werden niedriger, damit „Heute“ kurz bleibt.' },
+      { area: 'Heute', text: 'Mit dem Symbol oben rechts in „Töpfe“ ordnest du die Kacheln direkt auf „Heute“ an: an ihren Platz ziehen, breit oder schmal stellen, von „Heute“ lösen und wieder anheften. Die Knöpfe dafür liegen als Leiste unten in jeder Kachel.' },
+      { area: 'Töpfe', text: 'Unter „Topf ändern“ legst du fest, ob ein Topf an „Heute“ angeheftet ist und ob seine Kachel schmal oder breit ist. Bleibt am Ende einer Reihe Platz, wird die letzte Kachel von selbst breiter. Nicht angeheftete Töpfe stehen unter „Alle Töpfe“ und zählen weiter mit.' },
+    ],
+  },
+  {
+    version: '0.9.0',
+    date: '2026-12-11',
+    title: 'Erstattungen',
+    changes: [
+      { area: 'Eintragen', text: 'Unter „Einnahme“ fragt Haushalter: „Ist das eine Erstattung?“ Geld, das für etwas Gekauftes zurückkommt, geht dann in den Topf zurück, aus dem es ausgegeben wurde, oder ins Zurückgelegte, und bleibt nicht unverteilt.' },
+      { area: 'Woche und Töpfe', text: 'Eine Erstattung steht mit Pluszeichen in der Liste und mindert, was aus dem Topf ausgegeben wurde, auch im Rückblick.' },
+    ],
+  },
+  {
+    version: '0.8.1',
+    date: '2026-12-11',
+    title: 'Gebet vor der Planung',
+    changes: [
+      { area: 'Planen', text: 'Im ersten Schritt, „Innehalten“, steht nach der vierten Bitte das Gebet vor der Planung: „Großer Gott, wir loben dich“ und eine Bitte nach Augustinus und Philipper 4.' },
+    ],
+  },
+  {
+    version: '0.8.0',
+    date: '2026-12-11',
+    title: 'Erwartete Einnahmen',
+    changes: [
+      { area: 'Planen', text: 'Im Schritt „Was anvertraut ist“ kannst du Einnahmen ergänzen, die im Monat erst noch kommen, etwa das Gehalt. Sie werden mit verteilt; bis sie eingehen, stehen sie in der Prüfsumme als erwartet.' },
+      { area: 'Eintragen', text: 'Kommt eine erwartete Einnahme, trägst du sie über „Heute“ oder den Monat ein. Ist sie höher oder niedriger als erwartet, bleibt nur der Unterschied bis zum Abschluss unverteilt. Kommt sie nicht, streichst du sie.' },
+      { area: 'Töpfe', text: 'Wird aus einem Sparziel mehr ausgegeben, als darin liegt, sagt Haushalter es dir, verbietet es aber nicht. Beim nächsten Planen kannst du es wieder zurücklegen.' },
+    ],
+  },
+  {
+    version: '0.7.0',
+    date: '2026-12-11',
+    title: 'Darlehen und Raten',
+    changes: [
+      { area: 'Feste Kosten', text: 'Eine feste Ausgabe kann ein Darlehen oder ein Ratenplan sein: mit Betrag insgesamt, schon abbezahlt, erster und letzter Rate, den Zinssatz nur als Auskunft. Die Rate bestätigst du wie jede Lastschrift.' },
+      { area: 'Feste Kosten', text: 'Unter „Darlehen und Raten“ zeigt ein Balken, was abbezahlt und was noch offen ist. Ohne letzte Rate rechnet Haushalter das Ende aus. Weicht die Restschuld wegen der Zinsen ab, trägst du ein, was der Kontoauszug nennt.' },
+      { area: 'Planen', text: 'Im Schritt „Vorsorgen“ steht „Was wir schuldig sind“ mit Römer 13,8. Vor der ersten und nach der letzten Rate und wenn alles abbezahlt ist, wird die Rate nicht mehr eingeplant.' },
+    ],
+  },
+  {
+    version: '0.6.0',
+    date: '2026-12-11',
+    title: 'Planen mit Wort und Gebet',
+    changes: [
+      { area: 'Planen', text: 'Der neue Monat wird Schritt für Schritt geplant: Innehalten mit Psalm 24 und der vierten Bitte, Zurückschauen und danken, was anvertraut ist, zuerst geben, für das Haus sorgen, das tägliche Brot, vorsorgen, überschlagen und freigeben. Nach der Freigabe steht Gottes Zusage.' },
+      { area: 'Planen', text: 'Die Kurzform „Wie im Dezember planen“ übernimmt die Werte des Vormonats und zeigt nur, was anders ist. Wer so plant, hat geplant.' },
+      { area: 'Planen', text: 'Der Entwurf bleibt mit seinem Schritt erhalten, wenn du unterbrichst. Auf dem iPad stehen Wort und Eingabe nebeneinander.' },
+      { area: 'Geben', text: 'Die Spende lässt sich auf Empfänger verteilen, etwa Gemeinde und Mission; jeder steht dann eigens in der Spendenliste. Der Anteil am Einkommen steht dabei, nur als Auskunft.' },
+      { area: 'Vorsorgen', text: 'Bei der Rücklage steht eine Orientierung: drei Monate fester Kosten und Töpfe. Im Januar fragt die Planung bei den festen Kosten: Brauchen wir das noch?' },
+      { area: 'Rückblick', text: 'Was du beim Planen unter „Wofür ich danke“ schreibst, steht im Rückblick. Es bleibt nur auf diesem Gerät.' },
+      { area: 'Heute', text: 'Wenn ein Monat zu Ende ist oder der neue zu planen ist, lädt eine Karte dazu ein.' },
+    ],
+  },
+  {
+    version: '0.5.0',
+    date: '2026-12-11',
+    title: 'Mehrere Girokonten',
+    changes: [
+      { area: 'Konten', text: 'Haushalter führt jetzt mehrere Girokonten, jedes mit eigenem Stand. Unter Mehr → Kontostand legst du ein Konto an, benennst es um, machst es zum Hauptkonto oder legst es ab, wenn es leer ist.' },
+      { area: 'Eintragen', text: 'Bei mehreren Konten wählst du, von welchem Konto bezahlt oder abgehoben wird. Neu ist „Umbuchen“: Geld von einem Konto auf ein anderes, ohne dass ein Topf berührt wird.' },
+      { area: 'Monat', text: 'Beim Abschluss und beim Abgleichen gleichst du jedes Konto für sich ab.' },
+      { area: 'Feste Kosten', text: 'Spende und feste Kosten gehen vom Hauptkonto ab; eine feste Ausgabe kann auch ein anderes Konto nennen.' },
+      { area: 'Daten', text: 'Was du schon eingetragen hast, liegt jetzt auf dem Konto „Girokonto“. Ältere Sicherungen lassen sich weiter laden.' },
+    ],
+  },
+  {
+    version: '0.4.2',
+    date: '2026-12-11',
+    title: 'Topf über dem Plan',
+    changes: [
+      { area: 'Töpfe', text: 'Ein Topf über dem Plan zeigt jetzt auch die Summe: „160 € ausgegeben von 150 €“, darunter „10 € über dem Plan“.' },
+    ],
+  },
+  {
     version: '0.4.1',
     date: '2026-12-10',
     title: 'Sicherung beim ersten Start',

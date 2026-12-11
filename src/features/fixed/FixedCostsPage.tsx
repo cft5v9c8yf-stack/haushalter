@@ -10,16 +10,19 @@ import {
   setFixedDropped,
   unconfirmFixed,
   updateFixedCost,
+  type FixedCostInput,
 } from '../../domain/actions';
-import { formatDayMonth, monthName, monthOf, type IsoDate } from '../../domain/dates';
-import { fixedDue, fixedStatus, openMonth, type FixedStatus } from '../../domain/ledger';
+import { formatDayMonth, monthName, monthOf, type IsoDate, type MonthId } from '../../domain/dates';
+import { activeAccounts, fixedAccountId, fixedDue, fixedStatus, loans, mainAccount, openMonth, type FixedStatus } from '../../domain/ledger';
 import type { FixedCost, Household, Month, Rhythm } from '../../domain/model';
 import { formatEuro, sum, type Cents } from '../../domain/money';
 import { dueDate } from '../../domain/monthFlow';
 import { AmountField, Seg, Sheet } from '../../ui/bits';
 import { DaySelect, MonthOfYearSelect } from '../../ui/DaySelect';
 import { Icon } from '../../ui/Icons';
+import { MonthSelect } from '../../ui/MonthSelect';
 import { PageHead } from '../../ui/PageHeader';
+import { LoanCard } from './LoanCard';
 
 /** The day a confirmation is booked on: today in the running month, else the day it was due. */
 function confirmDate(month: Month, status: FixedStatus, today: IsoDate): IsoDate {
@@ -129,6 +132,23 @@ interface Draft {
   day: number;
   rhythm: Rhythm;
   month: number;
+  /** Empty: the main account. */
+  accountId: string;
+  /** A loan or instalment plan behind the rate. */
+  isLoan: boolean;
+  total: Cents | null;
+  repaidBefore: Cents | null;
+  start: MonthId | '';
+  end: MonthId | '';
+  /** As typed, "4,9". */
+  interest: string;
+}
+
+/** "4,9" → 4.9; empty → undefined; NaN when it is no number. */
+function parseInterest(text: string): number | undefined {
+  const t = text.trim().replace('%', '').replace(',', '.').trim();
+  if (!t) return undefined;
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
 /** Create or change the template of a fixed cost. */
@@ -142,10 +162,41 @@ function TemplateSheet({ fixed, onClose }: { fixed?: FixedCost; onClose: () => v
     day: fixed?.day ?? 1,
     rhythm: fixed?.rhythm ?? 'monthly',
     month: fixed?.month ?? Number(today.slice(5, 7)),
+    // The main account shows as "Hauptkonto", whichever it is.
+    accountId: fixed && fixedAccountId(h, fixed.id) !== mainAccount(h)?.id ? (fixedAccountId(h, fixed.id) ?? '') : '',
+    isLoan: !!fixed?.loan,
+    total: fixed?.loan?.total ?? null,
+    repaidBefore: fixed?.loan?.repaidBefore ?? null,
+    start: fixed?.loan?.start ?? monthOf(today),
+    end: fixed?.loan?.end ?? '',
+    interest: fixed?.loan?.interest !== undefined ? fixed.loan.interest.toLocaleString('de-DE') : '',
   });
+  const accounts = activeAccounts(h);
+  const main = mainAccount(h);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
-  const valid = d.name.trim() !== '' && d.amount !== null && d.amount > 0;
-  const input = () => ({ name: d.name, amount: d.amount!, day: d.day, rhythm: d.rhythm, month: d.rhythm === 'yearly' ? d.month : undefined });
+  const interest = parseInterest(d.interest);
+  const loanValid = !d.isLoan || (d.total !== null && d.total > 0 && !!d.start && !Number.isNaN(interest));
+  const valid = d.name.trim() !== '' && d.amount !== null && d.amount > 0 && loanValid;
+  const input = (): FixedCostInput => ({
+    name: d.name,
+    amount: d.amount!,
+    day: d.day,
+    rhythm: d.rhythm,
+    month: d.rhythm === 'yearly' ? d.month : undefined,
+    accountId: d.accountId || undefined,
+    loan: d.isLoan
+      ? {
+          total: d.total ?? 0,
+          repaidBefore: d.repaidBefore ?? 0,
+          start: d.start as MonthId,
+          end: d.end || undefined,
+          interest,
+          // What the bank statement set stays.
+          correction: fixed?.loan?.correction,
+        }
+      : undefined,
+  });
+  const thisYear = Number(today.slice(0, 4));
   const open = openMonth(h);
 
   const save = async () => {
@@ -183,6 +234,57 @@ function TemplateSheet({ fixed, onClose }: { fixed?: FixedCost; onClose: () => v
           <DaySelect id="fixed-day" value={d.day} onChange={(day) => set({ day })} label="Am Tag" />
           {d.rhythm === 'yearly' && <MonthOfYearSelect id="fixed-month" value={d.month} onChange={(month) => set({ month })} label="Im Monat" />}
         </div>
+        {accounts.length > 1 && (
+          <div className="field">
+            <label htmlFor="fixed-account">Vom Konto</label>
+            <select id="fixed-account" className="input" value={d.accountId} onChange={(e) => set({ accountId: e.target.value })}>
+              <option value="">Hauptkonto ({main?.name})</option>
+              {accounts
+                .filter((a) => a.id !== main?.id)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
+        <label className="check-line" style={{ marginTop: 14 }}>
+          <input type="checkbox" checked={d.isLoan} onChange={(e) => set({ isLoan: e.target.checked })} />
+          <span>Darlehen oder Ratenplan</span>
+        </label>
+        {d.isLoan && (
+          <div className="loan-fields">
+            <div className="two-col">
+              <AmountField label="Betrag insgesamt" cents={d.total} onCents={(total) => set({ total })} />
+              <AmountField label="Schon abbezahlt" cents={d.repaidBefore} onCents={(repaidBefore) => set({ repaidBefore })} emptyIsZero />
+            </div>
+            <MonthSelect label="Erste Rate" value={d.start} onChange={(start) => set({ start })} from={`${thisYear - 20}-01`} years={22} />
+            <MonthSelect
+              label="Letzte Rate (freiwillig)"
+              value={d.end}
+              onChange={(end) => set({ end })}
+              from={(d.start || monthOf(today)) as MonthId}
+              years={35}
+              optional
+            />
+            <div className="field">
+              <label htmlFor="fixed-interest">Zinssatz in % (freiwillig)</label>
+              <input
+                id="fixed-interest"
+                className="input"
+                inputMode="decimal"
+                value={d.interest}
+                onChange={(e) => set({ interest: e.target.value })}
+                autoComplete="off"
+              />
+              {Number.isNaN(interest) && <p className="field-hint">Ein Zinssatz wie 4,9.</p>}
+            </div>
+            <p className="field-hint">
+              Der Betrag oben ist die Rate. Jede bestätigte Rate zählt als abbezahlt. Ohne letzte Rate rechnet Haushalter das Ende aus dem, was offen ist.
+            </p>
+          </div>
+        )}
         {open && (
           <p className="field-hint">
             {fixed
@@ -236,6 +338,7 @@ export function FixedCostsPage() {
   const monthly = active.filter((f) => f.rhythm === 'monthly');
   const yearly = active.filter((f) => f.rhythm === 'yearly').sort((a, b) => a.month! - b.month! || a.day - b.day);
   const archived = h.fixedCosts.filter((f) => f.archived);
+  const loanList = loans(h, month?.id);
   // Due this month by the templates, but not in the month's plan (added or changed since).
   const missing = month ? fixedDue(h.fixedCosts, month.id).filter((d) => !month.fixed.some((x) => x.fixedCostId === d.fixedCostId)) : [];
   const itemStatus = status.find((s) => s.item.fixedCostId === item);
@@ -295,6 +398,19 @@ export function FixedCostsPage() {
           <TemplateRow key={f.id} f={f} onOpen={() => setTemplate(f.id)} extra={missing.some((m) => m.fixedCostId === f.id) ? addToMonth(f) : undefined} />
         ))}
       </section>
+      {loanList.length > 0 && (
+        <>
+          <div className="section-head">
+            <h2>Darlehen und Raten</h2>
+            <span className="sum">{formatEuro(sum(loanList.map((l) => l.open)))} offen</span>
+          </div>
+          <section className="card" aria-label="Darlehen und Raten">
+            {loanList.map((l) => (
+              <LoanCard key={l.fixedCost.id} s={l} withStatement />
+            ))}
+          </section>
+        </>
+      )}
       {missing.length > 0 && month && (
         <p className="footnote">
           „Im {monthName(month.id)} einplanen“ nimmt den Betrag aus dem, was noch nicht verteilt ist.

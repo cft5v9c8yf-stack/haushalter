@@ -46,11 +46,11 @@ describe('Abgleichen im Monat', () => {
   it('books a difference in the wallet under Unvorhergesehenes; the check sum still holds', () => {
     const h = exampleDecember10();
     const before = balances(h);
-    const next = reconcile(h, { account: before.account, cash: before.cash - 240 }, '2026-12-10', 'now');
+    const next = reconcile(h, { accounts: before.accounts, cash: before.cash - 240 }, '2026-12-10', 'now');
     expect(balances(next).cash).toBe(before.cash - 240);
     const month = next.months.find((m) => m.status === 'open')!;
     expect(potRest(next, month, potId(next, 'Unvorhergesehenes'))).toBe(14000 - 240);
     expect(checksum(next).diff).toBe(0);
-    expect(reconcile(h, { account: before.account, cash: before.cash }, '2026-12-10', 'now')).toBe(h);
+    expect(reconcile(h, { accounts: before.accounts, cash: before.cash }, '2026-12-10', 'now')).toBe(h);
   });
 });
