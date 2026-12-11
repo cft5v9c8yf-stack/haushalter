@@ -14,6 +14,7 @@ import {
   openMonth,
   potBudget,
   potById,
+  potOutflow,
   potRest,
   potSpent,
   savingsBalance,
@@ -300,8 +301,11 @@ function history(h: Household, pot: Pot): HistoryItem[] {
       amount: s.amount,
     }));
   const spent = h.bookings
-    .filter((b) => b.kind === 'expense' && b.potId === pot.id)
-    .map((b) => ({ id: b.id, date: b.date, title: b.note ? `Ausgegeben · ${b.note}` : 'Ausgegeben', amount: -b.amount }));
+    .filter((b) => (b.kind === 'expense' || b.kind === 'refund') && b.potId === pot.id)
+    .map((b) => {
+      const word = b.kind === 'refund' ? 'Erstattet' : 'Ausgegeben';
+      return { id: b.id, date: b.date, title: b.note ? `${word} · ${b.note}` : word, amount: -potOutflow(b) };
+    });
   return [...moves, ...spent].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }
 

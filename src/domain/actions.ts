@@ -73,6 +73,12 @@ function checkBooking(h: Household, input: BookingInput, self?: string): Omit<Bo
     const accountId = input.till === 'account' ? requireAccount(h, input.accountId) : undefined;
     return { date: input.date, amount: input.amount, kind: 'expense', till: input.till, accountId, potId: pot.id, note };
   }
+  if (input.kind === 'refund') {
+    const pot = input.potId ? potById(h, input.potId) : undefined;
+    if (!pot || pot.archived) throw new RuleError('Wähle den Topf, in den die Erstattung zurückgeht.');
+    const accountId = input.till === 'account' ? requireAccount(h, input.accountId) : undefined;
+    return { date: input.date, amount: input.amount, kind: 'refund', till: input.till, accountId, potId: pot.id, note };
+  }
   if (input.kind === 'income') {
     const accountId = input.till === 'account' ? requireAccount(h, input.accountId) : undefined;
     const expectedId = input.expectedId ? requireExpected(h, input.expectedId, self) : undefined;
@@ -110,7 +116,7 @@ function requireEditable(h: Household, id: string): Booking {
   return b;
 }
 
-/** Changes an ordinary booking (expense, income, withdrawal, transfer) of the open month. */
+/** Changes an ordinary booking (expense, income, refund, withdrawal, transfer) of the open month. */
 export function updateBooking(h: Household, id: string, input: BookingInput): Household {
   const b = requireEditable(h, id);
   if (b.fixedCostId || b.giving || b.adjustment) throw new RuleError('Dieser Eintrag lässt sich hier nicht ändern.');

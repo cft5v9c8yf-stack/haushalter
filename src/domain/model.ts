@@ -10,9 +10,11 @@ export type Till = 'account' | 'cash';
 
 /**
  * Taking cash from an account is a withdrawal, moving money between two
- * accounts a transfer; neither is an expense.
+ * accounts a transfer; neither is an expense. A refund is money that comes
+ * back for something bought: it goes into the till and back into the pot it
+ * was spent from, not into "noch nicht verteilt".
  */
-export type BookingKind = 'expense' | 'income' | 'withdrawal' | 'transfer';
+export type BookingKind = 'expense' | 'income' | 'refund' | 'withdrawal' | 'transfer';
 
 /** A bank account (Girokonto). The first by order is the main account: giving and fixed costs go from it unless said otherwise. */
 export interface Account {

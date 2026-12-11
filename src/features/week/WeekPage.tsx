@@ -3,7 +3,7 @@ import { useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
 import { VERSES } from '../../content/verses';
 import { addDays, daysLeftInMonth, formatDayMonth, isoWeek, isValidIsoDate, monthName, monthOf, parseIsoDate, weekdayShort, weekRange } from '../../domain/dates';
-import { accountLabel, activeAccounts, bufferPot, newestFirst, openMonth, perWeek, potRest, potsOfMonth } from '../../domain/ledger';
+import { accountLabel, activeAccounts, bufferPot, newestFirst, openMonth, perWeek, potOutflow, potRest, potsOfMonth } from '../../domain/ledger';
 import type { Booking, Household } from '../../domain/model';
 import { formatEuro, formatEuroShort } from '../../domain/money';
 import { Verse } from '../../ui/bits';
@@ -26,6 +26,7 @@ export function bookingTitle(h: Household, b: Booking): string {
   if (b.note) return b.note;
   if (b.giving) return 'Spende';
   if (b.kind === 'income') return 'Einnahme';
+  if (b.kind === 'refund') return 'Erstattung';
   if (b.kind === 'withdrawal') return 'Abgehoben';
   if (b.kind === 'transfer') return 'Umgebucht';
   return h.pots.find((p) => p.id === b.potId)?.name ?? 'Ausgabe';
@@ -41,6 +42,10 @@ export function bookingMeta(h: Household, b: Booking, withDay: 'weekday' | 'date
   else if (b.fixedCostId) parts.push('feste Kosten', till(h, b));
   else if (b.adjustment) parts.push('Ausgleich', till(h, b));
   else if (b.kind === 'income') parts.push('Einnahme', till(h, b));
+  else if (b.kind === 'refund') {
+    const pot = h.pots.find((p) => p.id === b.potId);
+    parts.push(b.note && pot ? `Erstattung in ${pot.name}` : 'Erstattung', till(h, b));
+  }
   else {
     const pot = h.pots.find((p) => p.id === b.potId);
     if (pot && b.note) parts.push(pot.name);
@@ -50,7 +55,7 @@ export function bookingMeta(h: Household, b: Booking, withDay: 'weekday' | 'date
 }
 
 export function bookingAmount(b: Booking): string {
-  if (b.kind === 'income') return formatEuro(b.amount, { sign: true });
+  if (b.kind === 'income' || b.kind === 'refund') return formatEuro(b.amount, { sign: true });
   return formatEuro(b.amount);
 }
 
@@ -85,7 +90,7 @@ export function WeekPage() {
   const month = openMonth(h);
   const buffer = bufferPot(h);
   const items = h.bookings.filter((b) => b.date >= start && b.date <= end).sort(newestFirst);
-  const spent = items.filter((b) => b.kind === 'expense' && b.potId && !b.adjustment).reduce((a, b) => a + b.amount, 0);
+  const spent = items.filter((b) => b.potId && !b.adjustment).reduce((a, b) => a + potOutflow(b), 0);
   const inMonth = month && monthOf(today) === month.id;
   const rows = month ? potsOfMonth(h, month).filter((p) => !p.buffer && !p.archived) : [];
   const days = daysLeftInMonth(today);

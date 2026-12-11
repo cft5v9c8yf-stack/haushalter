@@ -52,10 +52,11 @@ export function readBackup(text: string): Household {
   for (const b of d.bookings as unknown[]) {
     if (!isObj(b) || typeof b.id !== 'string' || !isInt(b.amount) || typeof b.month !== 'string' || typeof b.date !== 'string')
       throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
-    if (!['expense', 'income', 'withdrawal', 'transfer'].includes(b.kind as string) || !['account', 'cash'].includes(b.till as string))
+    if (!['expense', 'income', 'refund', 'withdrawal', 'transfer'].includes(b.kind as string) || !['account', 'cash'].includes(b.till as string))
       throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
     if (b.kind === 'transfer' && (typeof b.accountId !== 'string' || typeof b.toAccountId !== 'string'))
       throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
+    if (b.kind === 'refund' && typeof b.potId !== 'string') throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
   }
   for (const m of d.months as unknown[])
     if (!isObj(m) || typeof m.id !== 'string' || !['open', 'closed'].includes(m.status as string) || !isInt(m.giving))

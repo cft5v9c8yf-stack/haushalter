@@ -58,7 +58,7 @@ export function bufferPot(h: Household): Pot | undefined {
 /** The running pots of a month: those planned or carried, those spent from, and all active ones. */
 export function potsOfMonth(h: Household, month: Month): Pot[] {
   const ids = new Set<string>([...Object.keys(month.plans), ...Object.keys(month.carry)]);
-  for (const b of h.bookings) if (b.month === month.id && b.kind === 'expense' && b.potId) ids.add(b.potId);
+  for (const b of h.bookings) if (b.month === month.id && (b.kind === 'expense' || b.kind === 'refund') && b.potId) ids.add(b.potId);
   return h.pots
     .filter((p) => p.kind === 'monthly' && (ids.has(p.id) || (!p.archived && month.status === 'open')))
     .sort(byOrder);
@@ -80,6 +80,7 @@ export function tillEffect(b: Booking): { accounts: [string, Cents][]; cash: Cen
   const acc = b.accountId ?? '';
   switch (b.kind) {
     case 'income':
+    case 'refund':
       return b.till === 'account' ? { accounts: [[acc, b.amount]], cash: 0 } : { accounts: [], cash: b.amount };
     case 'expense':
       return b.till === 'account' ? { accounts: [[acc, -b.amount]], cash: 0 } : { accounts: [], cash: -b.amount };
@@ -143,9 +144,14 @@ export function fixedAccountId(h: Household, fixedCostId: string): string | unde
 
 // ------------------------------------------------------------------ pots: spent and rest
 
-/** What went out of a pot in a month (an adjustment that adds money counts negative). */
+/** What a booking takes out of its pot: an expense its amount, a refund gives it back. */
+export function potOutflow(b: Booking): Cents {
+  return b.kind === 'expense' ? b.amount : b.kind === 'refund' ? -b.amount : 0;
+}
+
+/** What went out of a pot in a month, less refunds (an adjustment that adds money counts negative). */
 export function potSpent(h: Household, month: MonthId, potId: string): Cents {
-  return sum(h.bookings.filter((b) => b.kind === 'expense' && b.month === month && b.potId === potId).map((b) => b.amount));
+  return sum(h.bookings.filter((b) => b.month === month && b.potId === potId).map(potOutflow));
 }
 
 /** Rest in a running pot: plan + carried in − spent in the month. Always computed, never stored. */
@@ -167,7 +173,7 @@ export function restsTotal(h: Household, month: Month): Cents {
 /** A goal or the reserve: everything put aside, less what was spent from it. */
 export function savingsBalance(h: Household, potId: string): Cents {
   const moved = sum(h.savings.filter((s) => s.potId === potId).map((s) => s.amount));
-  const spent = sum(h.bookings.filter((b) => b.kind === 'expense' && b.potId === potId).map((b) => b.amount));
+  const spent = sum(h.bookings.filter((b) => b.potId === potId).map(potOutflow));
   return moved - spent;
 }
 

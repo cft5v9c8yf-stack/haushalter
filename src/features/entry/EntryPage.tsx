@@ -25,6 +25,7 @@ const CASH = 'cash';
 const BUTTON: Record<BookingKind, string> = {
   expense: 'Ausgabe eintragen',
   income: 'Einnahme eintragen',
+  refund: 'Erstattung eintragen',
   withdrawal: 'Abhebung eintragen',
   transfer: 'Umbuchung eintragen',
 };
@@ -102,12 +103,15 @@ export function EntryPage() {
   const saving = savingsPots(h);
   const pot = potId ? h.pots.find((p) => p.id === potId) : undefined;
   const fromAccount = where === CASH ? mainId : where;
+  // Expense, income and refund go from or to the wallet or an account.
+  const inOut = kind === 'expense' || kind === 'income' || kind === 'refund';
+  const toPot = kind === 'expense' || kind === 'refund';
   const valid =
     amount !== null &&
     amount > 0 &&
     isValidIsoDate(date) &&
-    (kind !== 'expense' || !!pot) &&
-    (kind === 'expense' || kind === 'income' || !!fromAccount) &&
+    ((kind !== 'expense' && kind !== 'refund') || !!pot) &&
+    (inOut || !!fromAccount) &&
     (kind !== 'transfer' || (!!toId && toId !== fromAccount));
 
   const chooseKind = (k: BookingKind) => {
@@ -166,6 +170,15 @@ export function EntryPage() {
   const special = editing && (editing.fixedCostId || editing.giving || editing.adjustment);
 
   let potHint: string | null = null;
+  if (kind === 'refund' && pot && amount !== null && amount > 0) {
+    const before =
+      (pot.kind === 'monthly' ? potRest(h, month, pot.id) : savingsBalance(h, pot.id)) -
+      (editing?.potId === pot.id && editing.kind === 'refund' ? editing.amount : 0);
+    potHint =
+      pot.kind === 'monthly'
+        ? `Im Topf ${pot.name} sind dann ${formatEuro(before + amount)} übrig. Die Erstattung bleibt nicht unverteilt; sie geht in den Topf zurück.`
+        : `In ${pot.name} liegen dann ${formatEuro(before + amount)}. Die Erstattung bleibt nicht unverteilt; sie geht dorthin zurück.`;
+  }
   if (kind === 'expense' && pot && amount !== null && amount > 0) {
     const before =
       pot.kind === 'monthly'
@@ -194,7 +207,7 @@ export function EntryPage() {
               kind,
               till: where === CASH ? 'cash' : 'account',
               accountId: where === CASH ? undefined : where,
-              potId: kind === 'expense' ? potId : undefined,
+              potId: toPot ? potId : undefined,
               expectedId: kind === 'income' && expectedId ? expectedId : undefined,
               note,
             };
@@ -228,12 +241,12 @@ export function EntryPage() {
             void submit();
           }}
         >
-          <Seg label="Art des Eintrags" value={kind} options={accounts.length > 1 ? [...KINDS, TRANSFER] : KINDS} onChange={chooseKind} full />
+          <Seg label="Art des Eintrags" value={kind === 'refund' ? 'income' : kind} options={accounts.length > 1 ? [...KINDS, TRANSFER] : KINDS} onChange={chooseKind} full />
 
           <section className="card">
             <div className="amount-row">
               <AmountField label="Betrag" cents={amount} onCents={setAmount} big />
-              {!several && (kind === 'expense' || kind === 'income') && mainId && (
+              {!several && inOut && mainId && (
                 <Seg
                   label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'}
                   value={where}
@@ -246,7 +259,7 @@ export function EntryPage() {
                 />
               )}
             </div>
-            {several && (kind === 'expense' || kind === 'income') && (
+            {several && inOut && (
               <AccountChoice
                 label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'}
                 id="where-label"
@@ -281,6 +294,20 @@ export function EntryPage() {
             )}
             {kind === 'transfer' && <p className="field-hint">Von einem Konto auf ein anderes. Das ist keine Ausgabe; kein Topf wird berührt.</p>}
 
+            {(kind === 'income' || kind === 'refund') && (
+              <AccountChoice
+                label="Ist das eine Erstattung?"
+                id="refund-label"
+                options={[
+                  { value: 'income', label: 'Nein' },
+                  { value: 'refund', label: 'Ja, zurück in einen Topf' },
+                ]}
+                value={kind}
+                onChange={(v) => setKind(v as BookingKind)}
+              />
+            )}
+            {kind === 'refund' && <p className="field-hint">Geld, das für etwas Gekauftes zurückkommt, etwa für zurückgegebene Ware. Es geht in den Topf zurück, aus dem es ausgegeben wurde.</p>}
+
             {kind === 'income' && expectedChoices.length > 0 && (
               <AccountChoice
                 label="Ist das eine erwartete Einnahme?"
@@ -298,10 +325,10 @@ export function EntryPage() {
                 }}
               />
             )}
-            {kind === 'expense' && (
+            {toPot && (
               <div className="field">
                 <span className="field-label" id="pot-label">
-                  Topf
+                  {kind === 'refund' ? 'Zurück in den Topf' : 'Topf'}
                 </span>
                 <div className="choice-grid" role="group" aria-labelledby="pot-label">
                   {running.map((p) => (
@@ -313,7 +340,7 @@ export function EntryPage() {
                 {saving.length > 0 && (
                   <>
                     <span className="field-label" id="saved-label" style={{ marginTop: 10 }}>
-                      Aus dem Zurückgelegten
+                      {kind === 'refund' ? 'Ins Zurückgelegte' : 'Aus dem Zurückgelegten'}
                     </span>
                     <div className="choice-grid" role="group" aria-labelledby="saved-label">
                       {saving.map((p) => (

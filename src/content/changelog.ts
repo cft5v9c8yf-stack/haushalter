@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.9.0',
+    date: '2026-12-11',
+    title: 'Erstattungen',
+    changes: [
+      { area: 'Eintragen', text: 'Unter „Einnahme“ fragt Haushalter: „Ist das eine Erstattung?“ Geld, das für etwas Gekauftes zurückkommt, geht dann in den Topf zurück, aus dem es ausgegeben wurde, oder ins Zurückgelegte, und bleibt nicht unverteilt.' },
+      { area: 'Woche und Töpfe', text: 'Eine Erstattung steht mit Pluszeichen in der Liste und mindert, was aus dem Topf ausgegeben wurde, auch im Rückblick.' },
+    ],
+  },
+  {
     version: '0.8.1',
     date: '2026-12-11',
     title: 'Gebet vor der Planung',
