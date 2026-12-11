@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { emptyHousehold, type Household } from '../domain/model';
-import { deleteAll, HaushalterDB, loadHousehold, replaceAll, saveChanges } from './db';
+import { deleteAll, HaushalterDB, loadAndUpgrade, loadHousehold, replaceAll, saveChanges } from './db';
 
 export interface Store {
   /** The household as loaded (before setup: an empty one with setupDone false). */
@@ -29,7 +29,7 @@ export function StoreProvider({ children, db: given }: { children: ReactNode; db
 
   useEffect(() => {
     let alive = true;
-    loadHousehold(db)
+    loadAndUpgrade(db)
       .then((h) => {
         if (!alive) return;
         stored.current = h;

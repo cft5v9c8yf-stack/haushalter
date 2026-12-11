@@ -4,7 +4,7 @@
  * what is still open and what is free.
  *
  * The check sum (Prüfsumme) holds at every moment of an open month:
- *   account + wallet = saved (goals and reserve) + rests in the pots
+ *   accounts + wallet = saved (goals and reserve) + rests in the pots
  *                      + open fixed costs + giving not yet given + free money
  * "Free money" is what has come in this month and is not yet distributed
  * (income, a fixed cost that fell away or cost less). In a planned month it
@@ -12,7 +12,7 @@
  * mistake instead of hiding it.
  */
 import { daysLeftInMonth, type IsoDate, type MonthId } from './dates';
-import type { Booking, FixedCost, FixedItem, Household, Month, Pot } from './model';
+import type { Account, Balances, Booking, FixedCost, FixedItem, Household, Month, Pot } from './model';
 import { sum, type Cents } from './money';
 
 // ------------------------------------------------------------------ months
@@ -75,28 +75,70 @@ export function newestFirst(a: Booking, b: Booking): number {
   return b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 }
 
-/** Effect of one booking on the two tills. */
-export function tillEffect(b: Booking): { account: Cents; cash: Cents } {
+/** Effect of one booking: on its account (or accounts, for a transfer) and on the wallet. */
+export function tillEffect(b: Booking): { accounts: [string, Cents][]; cash: Cents } {
+  const acc = b.accountId ?? '';
   switch (b.kind) {
     case 'income':
-      return b.till === 'account' ? { account: b.amount, cash: 0 } : { account: 0, cash: b.amount };
+      return b.till === 'account' ? { accounts: [[acc, b.amount]], cash: 0 } : { accounts: [], cash: b.amount };
     case 'expense':
-      return b.till === 'account' ? { account: -b.amount, cash: 0 } : { account: 0, cash: -b.amount };
+      return b.till === 'account' ? { accounts: [[acc, -b.amount]], cash: 0 } : { accounts: [], cash: -b.amount };
     case 'withdrawal':
-      // From the account into the wallet: the sum of both stays the same.
-      return { account: -b.amount, cash: b.amount };
+      // From an account into the wallet: the sum of both stays the same.
+      return { accounts: [[acc, -b.amount]], cash: b.amount };
+    case 'transfer':
+      // From one account to another: the sum stays the same.
+      return { accounts: [[acc, -b.amount], [b.toAccountId ?? '', b.amount]], cash: 0 };
   }
 }
 
-export function balances(h: Household): { account: Cents; cash: Cents; total: Cents } {
-  let account = h.settings.opening.account;
+export interface BalanceSheet extends Balances {
+  /** All accounts together. */
+  account: Cents;
+  /** Accounts and wallet together. */
+  total: Cents;
+}
+
+export function balances(h: Household): BalanceSheet {
+  const accounts: Record<string, Cents> = {};
+  for (const a of h.accounts) accounts[a.id] = a.opening;
   let cash = h.settings.opening.cash;
   for (const b of h.bookings) {
     const e = tillEffect(b);
-    account += e.account;
+    for (const [id, amount] of e.accounts) accounts[id] = (accounts[id] ?? 0) + amount;
     cash += e.cash;
   }
-  return { account, cash, total: account + cash };
+  const account = sum(Object.values(accounts));
+  return { accounts, cash, account, total: account + cash };
+}
+
+// ------------------------------------------------------------------ accounts
+
+/** The accounts in use, in their order (archived ones only with `withArchived`). */
+export function activeAccounts(h: Household, withArchived = false): Account[] {
+  return h.accounts.filter((a) => withArchived || !a.archived).sort(byOrder);
+}
+
+/** The main account: the first in order. Giving and fixed costs go from it unless said otherwise. */
+export function mainAccount(h: Household): Account | undefined {
+  return activeAccounts(h)[0] ?? activeAccounts(h, true)[0];
+}
+
+export function accountById(h: Household, id: string | undefined): Account | undefined {
+  return id ? h.accounts.find((a) => a.id === id) : undefined;
+}
+
+/** With one account it is just "Konto"; with several, each by its name. */
+export function accountLabel(h: Household, id: string | undefined): string {
+  if (activeAccounts(h, true).length <= 1) return 'Konto';
+  return accountById(h, id)?.name ?? 'Konto';
+}
+
+/** The account a fixed cost goes from. */
+export function fixedAccountId(h: Household, fixedCostId: string): string | undefined {
+  const f = h.fixedCosts.find((x) => x.id === fixedCostId);
+  const chosen = accountById(h, f?.accountId);
+  return chosen && !chosen.archived ? chosen.id : mainAccount(h)?.id;
 }
 
 // ------------------------------------------------------------------ pots: spent and rest

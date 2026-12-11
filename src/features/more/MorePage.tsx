@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { applyTheme, readTheme, type Theme } from '../../app/theme';
 import { useHousehold } from '../../data/StoreContext';
-import { balances, fixedStatus, openMonth } from '../../domain/ledger';
+import { activeAccounts, balances, fixedStatus, openMonth } from '../../domain/ledger';
 import { formatEuro } from '../../domain/money';
 
 import { Seg } from '../../ui/bits';
@@ -34,7 +34,7 @@ export function MorePage() {
         <Tile to="/mehr/feste-kosten" icon="list" title="Feste Kosten" line={open > 0 ? `${open} noch zu bestätigen` : 'Lastschriften und Jährliches'} />
         <Tile to="/mehr/rueckblick" icon="chart" title="Rückblick" line="Was die Töpfe gebraucht haben, was gegeben wurde" />
         <Tile to="/toepfe" icon="pot" title="Töpfe und Ziele" line="Laufende Töpfe, Sparziele, Rücklage" />
-        <Tile to="/mehr/kontostand" icon="wallet" title="Kontostand" line={`Konto ${formatEuro(b.account)} · bar ${formatEuro(b.cash)}`} />
+        <Tile to="/mehr/kontostand" icon="wallet" title="Kontostand" line={`${activeAccounts(h).length > 1 ? 'Konten' : 'Konto'} ${formatEuro(b.account)} · bar ${formatEuro(b.cash)}`} />
         <Tile to="/mehr/sichern" icon="save" title="Sichern" line="Sicherung herunterladen, laden oder alles löschen" />
         <Tile to="/mehr/ueber" icon="info" title="Über Haushalter" line={`Version ${__APP_VERSION__} und was neu ist`} />
       </ul>

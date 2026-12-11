@@ -3,7 +3,7 @@ import { useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
 import { VERSES } from '../../content/verses';
 import { addDays, daysLeftInMonth, formatDayMonth, isoWeek, isValidIsoDate, monthName, monthOf, parseIsoDate, weekdayShort, weekRange } from '../../domain/dates';
-import { bufferPot, newestFirst, openMonth, perWeek, potRest, potsOfMonth } from '../../domain/ledger';
+import { accountLabel, activeAccounts, bufferPot, newestFirst, openMonth, perWeek, potRest, potsOfMonth } from '../../domain/ledger';
 import type { Booking, Household } from '../../domain/model';
 import { formatEuro, formatEuroShort } from '../../domain/money';
 import { Verse } from '../../ui/bits';
@@ -16,7 +16,10 @@ export function weekSpan(start: string, end: string): string {
   return `${formatDayMonth(start)} bis ${formatDayMonth(end)}`;
 }
 
-const TILL = { account: 'Konto', cash: 'bar' } as const;
+/** "bar", "Konto", or with several accounts the account's name. */
+function till(h: Household, b: Booking): string {
+  return b.till === 'cash' ? 'bar' : accountLabel(h, b.accountId);
+}
 
 /** What a booking is, in a few words: its note, or its pot, or its kind. */
 export function bookingTitle(h: Household, b: Booking): string {
@@ -24,28 +27,30 @@ export function bookingTitle(h: Household, b: Booking): string {
   if (b.giving) return 'Spende';
   if (b.kind === 'income') return 'Einnahme';
   if (b.kind === 'withdrawal') return 'Abgehoben';
+  if (b.kind === 'transfer') return 'Umgebucht';
   return h.pots.find((p) => p.id === b.potId)?.name ?? 'Ausgabe';
 }
 
 export function bookingMeta(h: Household, b: Booking, withDay: 'weekday' | 'date' = 'weekday'): string {
   const day = withDay === 'weekday' ? weekdayShort(b.date) : formatDayMonth(b.date);
   const parts = [day];
-  if (b.kind === 'withdrawal') parts.push('vom Konto in den Geldbeutel');
-  else if (b.giving) parts.push('gegeben', TILL[b.till]);
-  else if (b.fixedCostId) parts.push('feste Kosten', TILL[b.till]);
-  else if (b.adjustment) parts.push('Ausgleich', TILL[b.till]);
-  else if (b.kind === 'income') parts.push('Einnahme', TILL[b.till]);
+  if (b.kind === 'withdrawal')
+    parts.push(activeAccounts(h, true).length > 1 ? `von ${accountLabel(h, b.accountId)} in den Geldbeutel` : 'vom Konto in den Geldbeutel');
+  else if (b.kind === 'transfer') parts.push(`von ${accountLabel(h, b.accountId)} auf ${accountLabel(h, b.toAccountId)}`);
+  else if (b.giving) parts.push('gegeben', till(h, b));
+  else if (b.fixedCostId) parts.push('feste Kosten', till(h, b));
+  else if (b.adjustment) parts.push('Ausgleich', till(h, b));
+  else if (b.kind === 'income') parts.push('Einnahme', till(h, b));
   else {
     const pot = h.pots.find((p) => p.id === b.potId);
     if (pot && b.note) parts.push(pot.name);
-    parts.push(TILL[b.till]);
+    parts.push(till(h, b));
   }
   return parts.join(' · ');
 }
 
 export function bookingAmount(b: Booking): string {
   if (b.kind === 'income') return formatEuro(b.amount, { sign: true });
-  if (b.kind === 'withdrawal') return formatEuro(b.amount);
   return formatEuro(b.amount);
 }
 

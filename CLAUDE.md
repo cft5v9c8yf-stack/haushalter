@@ -20,10 +20,11 @@ Ich verwalte treu, was mir anvertraut ist (1. Kor 4,2). Jeden Monat gilt dieselb
 ## Rechenregeln (der Kern, hier dürfen keine Fehler passieren)
 
 - **Beträge immer in Cent als ganze Zahlen** speichern und rechnen (`src/domain/money.ts`). Angezeigt wird deutsch: `1.234,56 €`.
-- **Zwei Kassen:** Konto und Geldbeutel. **Abheben ist eine Umbuchung** vom Konto in den Geldbeutel, keine Ausgabe.
+- **Kassen:** ein oder mehrere Girokonten (seit 0.5.0) und der Geldbeutel. **Abheben ist eine Umbuchung** von einem Konto in den Geldbeutel, **Umbuchen** von Konto zu Konto; beides ist keine Ausgabe und berührt keinen Topf. Das erste Konto ist das Hauptkonto: Von ihm gehen Spende und feste Kosten ab, wenn eine feste Ausgabe kein anderes nennt. Ein Konto mit Geld darauf kommt im laufenden Monat zu „noch nicht verteilt“. Abgelegt wird nur ein leeres Konto, nie das letzte. Bei nur einem Konto heißt es in der Oberfläche einfach „Konto“.
+- **Ältere Daten** bringt `src/domain/upgrade.ts` beim Laden (Gerät und Sicherung) auf den neuen Stand; das Konto der Fassung 0.4 heißt danach „Girokonto“. Jede künftige Änderung am Datenformat kommt dort hinzu, nie durch Umbenennen.
 - **Rest im Topf = Plan + Mitgenommenes − Ausgaben im Monat.** Immer berechnet, nie gespeichert (`src/domain/ledger.ts`).
 - **Feste Kosten** sind Vorlagen; jeden Monat entsteht pro Vorlage ein offener Posten. Erst die Bestätigung zieht den Betrag vom Konto ab.
-- **Prüfsumme:** Konto + Geldbeutel = Zurückgelegtes (Sparziele + Rücklage) + Reste in den Töpfen + offene feste Kosten + noch nicht gegebene Spende + noch nicht Verteiltes. Die letzten beiden sind in einem geplanten Monat normalerweise 0 (die Spende wird beim Freigeben gegeben); noch nicht Verteiltes entsteht durch Einnahmen im Monat und wird beim Abschluss zu „Für … zu verteilen“. Beide Seiten werden unabhängig berechnet; der Abschluss prüft sie.
+- **Prüfsumme:** Konten + Geldbeutel = Zurückgelegtes (Sparziele + Rücklage) + Reste in den Töpfen + offene feste Kosten + noch nicht gegebene Spende + noch nicht Verteiltes. Die letzten beiden sind in einem geplanten Monat normalerweise 0 (die Spende wird beim Freigeben gegeben); noch nicht Verteiltes entsteht durch Einnahmen im Monat und wird beim Abschluss zu „Für … zu verteilen“. Beide Seiten werden unabhängig berechnet; der Abschluss prüft sie.
 - **Ein abgeschlossener Monat ist gesperrt.** Nachträge kommen als Eintrag (Ausgleich) in den neuen Monat. Eine Differenz beim Abgleich wird als Ausgleich unter „Unvorhergesehenes“ gebucht.
 - **Überzogener Topf beim Abschluss:** wird aus dem Geld des neuen Monats ausgeglichen, nicht als Schuld mitgenommen.
 - **Durchschnitte** nur aus abgeschlossenen Monaten (Standard: die letzten drei).

@@ -18,6 +18,7 @@ import {
   checksum,
   fixedStatus,
   freeMoney,
+  mainAccount,
   openFixedTotal,
   openMonth,
   perWeek,
@@ -113,8 +114,8 @@ describe('Closing December', () => {
 
   it('books −5,50 € as adjustment under Unvorhergesehenes when the bank shows 4.651,50 €', () => {
     const h = exampleDecemberEnd();
-    const preview = previewClose(h, { actual: { account: euro(4651.5), cash: euro(20.5) }, leftovers: {}, date: '2026-12-31' });
-    expect(preview.difference).toEqual({ account: euro(-5.5), cash: 0 });
+    const preview = previewClose(h, { actual: { accounts: { [mainAccount(h)!.id]: euro(4651.5) }, cash: euro(20.5) }, leftovers: {}, date: '2026-12-31' });
+    expect(preview.difference).toEqual({ accounts: { [mainAccount(h)!.id]: euro(-5.5) }, cash: 0 });
     expect(preview.rests.map((r) => [r.pot.name, r.rest])).toEqual([
       ['Lebensmittel', euro(12)],
       ['Tanken', euro(38)],

@@ -3,9 +3,11 @@
  * changed (CLAUDE.md), or older backups could no longer be loaded.
  */
 import type { Household } from './model';
+import { upgradeHousehold } from './upgrade';
 
 export const BACKUP_FORMAT = 'haushalter';
-export const BACKUP_VERSION = 1;
+/** 1: up to 0.4 (one account). 2: from 0.5.0 (several accounts). Older versions are brought up to date on loading. */
+export const BACKUP_VERSION = 2;
 
 export interface Backup {
   format: typeof BACKUP_FORMAT;
@@ -40,12 +42,19 @@ export function readBackup(text: string): Household {
   for (const key of ['pots', 'fixedCosts', 'months', 'bookings', 'savings'] as const)
     if (!Array.isArray(d[key])) throw new BackupError('Die Sicherung ist unvollständig.');
   const s = d.settings as Record<string, unknown>;
-  if (s.id !== 'me' || !isObj(s.opening) || !isInt(s.opening.account) || !isInt(s.opening.cash))
+  const v1 = (raw.version as number) < 2;
+  if (s.id !== 'me' || !isObj(s.opening) || !isInt(s.opening.cash) || (v1 && !isInt(s.opening.account)))
     throw new BackupError('Die Sicherung ist unvollständig.');
+  if (!v1 && !Array.isArray(d.accounts)) throw new BackupError('Die Sicherung ist unvollständig.');
+  for (const a of (d.accounts ?? []) as unknown[])
+    if (!isObj(a) || typeof a.id !== 'string' || typeof a.name !== 'string' || !isInt(a.opening) || typeof a.order !== 'number')
+      throw new BackupError('Ein Konto der Sicherung ist beschädigt.');
   for (const b of d.bookings as unknown[]) {
     if (!isObj(b) || typeof b.id !== 'string' || !isInt(b.amount) || typeof b.month !== 'string' || typeof b.date !== 'string')
       throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
-    if (!['expense', 'income', 'withdrawal'].includes(b.kind as string) || !['account', 'cash'].includes(b.till as string))
+    if (!['expense', 'income', 'withdrawal', 'transfer'].includes(b.kind as string) || !['account', 'cash'].includes(b.till as string))
+      throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
+    if (b.kind === 'transfer' && (typeof b.accountId !== 'string' || typeof b.toAccountId !== 'string'))
       throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
   }
   for (const m of d.months as unknown[])
@@ -61,5 +70,5 @@ export function readBackup(text: string): Household {
     if (!isObj(f) || typeof f.id !== 'string' || !isInt(f.amount)) throw new BackupError('Eine feste Ausgabe der Sicherung ist beschädigt.');
   if ((d.months as { status: string }[]).filter((m) => m.status === 'open').length > 1)
     throw new BackupError('In der Sicherung sind zwei Monate zugleich offen.');
-  return d as unknown as Household;
+  return upgradeHousehold(d as unknown as Household).household;
 }

@@ -5,8 +5,10 @@
  */
 import { addMonths, dayInMonth, firstDay, monthDiff, type IsoDate, type MonthId } from './dates';
 import {
+  activeAccounts,
   averages,
   balances,
+  mainAccount,
   bufferPot,
   fixedDue,
   freeMoney,
@@ -21,7 +23,7 @@ import {
   savingsPots,
 } from './ledger';
 import { RuleError } from './actions';
-import { newId, type Booking, type FixedItem, type Household, type Month, type Pot, type SavingsMove } from './model';
+import { newId, type Balances, type Booking, type FixedItem, type Household, type Month, type Pot, type SavingsMove } from './model';
 import { assertCents, sum, type Cents } from './money';
 
 // ------------------------------------------------------------------ close
@@ -29,8 +31,8 @@ import { assertCents, sum, type Cents } from './money';
 export type LeftoverChoice = { action: 'carry' } | { action: 'save'; targetId: string };
 
 export interface CloseInput {
-  /** The balances as they really are (bank statement, counted wallet). */
-  actual: { account: Cents; cash: Cents };
+  /** The balances as they really are (bank statements, counted wallet). An account left out counts as it is in the app. */
+  actual: Balances;
   /** Per running pot with something left: take it along or put it aside. Missing means take along. */
   leftovers: Record<string, LeftoverChoice>;
   /** Day of the close (date of any adjustment). */
@@ -40,9 +42,9 @@ export interface CloseInput {
 export interface ClosePreview {
   month: Month;
   /** Balances according to the app before the adjustment. */
-  app: { account: Cents; cash: Cents };
-  /** Actual − app, per till: negative means less money than the app shows. */
-  difference: { account: Cents; cash: Cents };
+  app: Balances;
+  /** Actual − app, per account and for the wallet: negative means less money than the app shows. */
+  difference: Balances;
   /** Rest per running pot after the adjustment. */
   rests: { pot: Pot; rest: Cents }[];
   carry: Record<string, Cents>;
@@ -55,31 +57,48 @@ export interface ClosePreview {
   blockers: string[];
 }
 
+/** Actual − app, per account and for the wallet. */
+function differences(h: Household, actual: Balances): Balances {
+  const app = balances(h);
+  assertCents(actual.cash);
+  const accounts: Record<string, Cents> = {};
+  for (const a of h.accounts) {
+    const real = actual.accounts[a.id];
+    if (real === undefined) continue;
+    assertCents(real);
+    if (real !== app.accounts[a.id]) accounts[a.id] = real - (app.accounts[a.id] ?? 0);
+  }
+  return { accounts, cash: actual.cash - app.cash };
+}
+
 /** The adjustment bookings for a difference found when reconciling (in the pot for the unforeseen). */
 function adjustmentBookings(h: Household, month: Month, input: CloseInput, now: string): Booking[] {
-  const app = balances(h);
+  const diff = differences(h, input.actual);
   const buffer = bufferPot(h);
-  const out: Booking[] = [];
-  for (const till of ['account', 'cash'] as const) {
-    assertCents(input.actual[till]);
-    const diff = input.actual[till] - app[till];
-    if (diff === 0) continue;
-    if (!buffer) throw new RuleError('Für den Ausgleich fehlt der Topf für Unvorhergesehenes.');
-    out.push({
+  const items: { diff: Cents; accountId?: string; note: string }[] = [
+    ...activeAccounts(h, true)
+      .filter((a) => diff.accounts[a.id])
+      .map((a) => ({ diff: diff.accounts[a.id]!, accountId: a.id, note: h.accounts.length > 1 ? `Ausgleich ${a.name}` : 'Ausgleich Konto' })),
+    ...(diff.cash !== 0 ? [{ diff: diff.cash, note: 'Ausgleich Geldbeutel' }] : []),
+  ];
+  if (items.length && !buffer) throw new RuleError('Für den Ausgleich fehlt der Topf für Unvorhergesehenes.');
+  return items.map((it) => {
+    const b: Booking = {
       id: newId(),
       month: month.id,
       date: input.date,
       // Less money than the app shows is an expense; more is an expense below zero (it adds to the pot).
-      amount: -diff,
+      amount: -it.diff,
       kind: 'expense',
-      till,
-      potId: buffer.id,
+      till: it.accountId ? 'account' : 'cash',
+      potId: buffer!.id,
       adjustment: true,
-      note: till === 'account' ? 'Ausgleich Konto' : 'Ausgleich Geldbeutel',
+      note: it.note,
       createdAt: now,
-    });
-  }
-  return out;
+    };
+    if (it.accountId) b.accountId = it.accountId;
+    return b;
+  });
 }
 
 /**
@@ -87,7 +106,7 @@ function adjustmentBookings(h: Household, month: Month, input: CloseInput, now: 
  * app shows, the difference is booked as an adjustment in the pot for the
  * unforeseen, as at the close.
  */
-export function reconcile(h: Household, actual: { account: Cents; cash: Cents }, date: IsoDate, now: string): Household {
+export function reconcile(h: Household, actual: Balances, date: IsoDate, now: string): Household {
   const month = openMonth(h);
   if (!month) throw new RuleError('Gerade ist kein Monat offen.');
   const adjustments = adjustmentBookings(h, month, { actual, leftovers: {}, date }, now);
@@ -125,8 +144,8 @@ export function previewClose(h: Household, input: CloseInput, now = ''): ClosePr
   }
   return {
     month,
-    app: { account: app.account, cash: app.cash },
-    difference: { account: input.actual.account - app.account, cash: input.actual.cash - app.cash },
+    app: { accounts: app.accounts, cash: app.cash },
+    difference: differences(h, input.actual),
     rests,
     carry,
     saved,
@@ -157,7 +176,7 @@ export function closeMonth(h: Household, input: CloseInput, now: string): Househ
     status: 'closed',
     closedAt: now,
     closing: {
-      actual: { ...input.actual },
+      actual: { accounts: { ...balances(h).accounts, ...input.actual.accounts }, cash: input.actual.cash },
       carry: preview.carry,
       saved: preview.saved,
       covered: preview.covered,
@@ -273,7 +292,17 @@ export function releaseMonth(h: Household, plan: PlanInput, now: string): Househ
   };
   const bookings: Booking[] = [];
   if (plan.giving > 0)
-    bookings.push({ id: newId(), month: plan.month, date, amount: plan.giving, kind: 'expense', till: 'account', giving: true, createdAt: now });
+    bookings.push({
+      id: newId(),
+      month: plan.month,
+      date,
+      amount: plan.giving,
+      kind: 'expense',
+      till: 'account',
+      accountId: mainAccount(h)?.id,
+      giving: true,
+      createdAt: now,
+    });
   const moves: SavingsMove[] = Object.entries(rates).map(([potId, amount]) => ({
     id: newId(),
     potId,

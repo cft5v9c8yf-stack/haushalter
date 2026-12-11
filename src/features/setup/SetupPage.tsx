@@ -40,6 +40,11 @@ interface SavingRow {
   targetMonth: MonthId | '';
   rate: Cents | null;
 }
+interface AccountRow {
+  key: string;
+  name: string;
+  balance: Cents | null;
+}
 interface Draft {
   step: number;
   giving: Cents | null;
@@ -47,7 +52,7 @@ interface Draft {
   fixed: FixedRow[];
   pots: PotRow[];
   savings: SavingRow[];
-  account: Cents | null;
+  accounts: AccountRow[];
   cash: Cents | null;
 }
 
@@ -63,7 +68,7 @@ function freshDraft(): Draft {
     fixed: [],
     pots: DEFAULT_POTS.map((p) => ({ key: key(), name: p.name, plan: null, spent: null, buffer: p.buffer })),
     savings: DEFAULT_SAVINGS.map((s) => ({ key: key(), name: s.name, kind: s.kind, saved: null, target: null, targetMonth: '', rate: null })),
-    account: null,
+    accounts: [{ key: key(), name: 'Girokonto', balance: null }],
     cash: null,
   };
 }
@@ -71,14 +76,20 @@ function freshDraft(): Draft {
 function loadDraft(): Draft {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...freshDraft(), ...(JSON.parse(raw) as Draft) };
+    if (raw) {
+      const saved = JSON.parse(raw) as Draft & { account?: Cents | null };
+      // A draft from before 0.5.0 had one account.
+      if (!saved.accounts) saved.accounts = [{ key: key(), name: 'Girokonto', balance: saved.account ?? null }];
+      delete saved.account;
+      return { ...freshDraft(), ...saved };
+    }
   } catch {
     // A broken draft: start afresh.
   }
   return freshDraft();
 }
 
-const STEPS = ['Spenden', 'Feste Kosten', 'Töpfe', 'Sparziele', 'Konto und Geldbeutel'] as const;
+const STEPS = ['Spenden', 'Feste Kosten', 'Töpfe', 'Sparziele', 'Konten und Geldbeutel'] as const;
 
 export function toInput(d: Draft, today: string): SetupInput {
   return {
@@ -102,7 +113,7 @@ export function toInput(d: Draft, today: string): SetupInput {
       targetMonth: s.kind === 'goal' && s.targetMonth ? s.targetMonth : undefined,
       rate: s.rate ?? 0,
     })),
-    account: d.account ?? 0,
+    accounts: d.accounts.map((a) => ({ name: a.name, balance: a.balance ?? 0 })),
     cash: d.cash ?? 0,
   };
 }
@@ -147,6 +158,8 @@ export function SetupPage() {
   const fixedOk = d.fixed.every((f) => f.name.trim() && f.amount !== null && f.amount > 0);
   const potsOk = d.pots.length > 0 && d.pots.every((p) => p.name.trim() && (p.plan ?? 0) >= 0 && (p.spent ?? 0) >= 0);
   const savingsOk = d.savings.every((s) => s.name.trim());
+  const accountNames = d.accounts.map((a) => a.name.trim().toLowerCase());
+  const accountsOk = d.accounts.every((a) => a.balance !== null && a.name.trim()) && new Set(accountNames).size === accountNames.length;
   const preview = previewSetup(toInput(d, today));
 
   const finish = async () => {
@@ -365,14 +378,35 @@ export function SetupPage() {
 
         {d.step === 5 && (
           <>
-            <p className="hint">So, wie es heute ist: der Stand auf dem Konto und was im Geldbeutel liegt.</p>
+            <p className="hint">So, wie es heute ist: der Stand auf dem Konto und was im Geldbeutel liegt. Hast du mehrere Girokonten, leg jedes an.</p>
+            {d.accounts.map((a, i) => {
+              const upd = (patch: Partial<AccountRow>) => set({ accounts: d.accounts.map((x) => (x.key === a.key ? { ...x, ...patch } : x)) });
+              return (
+                <section key={a.key} className="setup-block" aria-label={a.name || 'Konto'}>
+                  {d.accounts.length > 1 && (
+                    <div className="setup-block-head">
+                      <input className="input" aria-label="Name des Kontos" value={a.name} onChange={(e) => upd({ name: e.target.value })} />
+                      {i > 0 && (
+                        <button type="button" className="icon-btn" aria-label="Entfernen" onClick={() => set({ accounts: d.accounts.filter((x) => x.key !== a.key) })}>
+                          <Icon name="trash" plain />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <AmountField label="Kontostand" cents={a.balance} onCents={(balance) => upd({ balance })} allowNegative />
+                  {i === 0 && d.accounts.length > 1 && <p className="field-hint">Das erste ist das Hauptkonto: Von ihm gehen Spende und feste Kosten ab. Das lässt sich später ändern.</p>}
+                </section>
+              );
+            })}
+            <button type="button" className="btn wide" onClick={() => set({ accounts: [...d.accounts, { key: key(), name: '', balance: null }] })}>
+              <Icon name="plus" plain /> Weiteres Konto hinzufügen
+            </button>
             <section className="card">
-              <AmountField label="Kontostand" cents={d.account} onCents={(account) => set({ account })} allowNegative />
               <AmountField label="Im Geldbeutel" cents={d.cash} onCents={(cash) => set({ cash })} />
             </section>
             <section className="card" aria-label="Zusammenfassung">
               <div className="kv">
-                <span>Konto und Geldbeutel</span>
+                <span>{d.accounts.length > 1 ? 'Konten' : 'Konto'} und Geldbeutel</span>
                 <span>{formatEuro(preview.holdings)}</span>
               </div>
               <div className="kv">
@@ -407,7 +441,7 @@ export function SetupPage() {
               <button type="button" className="btn" onClick={() => go(4)}>
                 Zurück
               </button>
-              <button type="button" className="btn primary" disabled={busy || d.account === null || d.cash === null || (d.cash ?? 0) < 0} onClick={() => void finish()}>
+              <button type="button" className="btn primary" disabled={busy || !accountsOk || d.cash === null || (d.cash ?? 0) < 0} onClick={() => void finish()}>
                 Einrichtung abschließen
               </button>
             </div>

@@ -1,0 +1,41 @@
+/**
+ * Brings data of an older version up to date, on loading from the device and
+ * from a backup. Nothing is lost: entries stay as they were and only gain what
+ * the newer version expects. Running it twice changes nothing.
+ *
+ * 0.5.0 (several accounts): the one account becomes "Girokonto". Its opening
+ * balance moves from the settings to the account, and every booking on the
+ * account names it.
+ */
+import type { Account, Booking, Household, Month } from './model';
+
+export const DEFAULT_ACCOUNT_ID = 'girokonto';
+
+type Legacy = Omit<Household, 'accounts' | 'settings'> & {
+  accounts?: Account[];
+  settings: Household['settings'] & { opening: { cash: number; account?: number } };
+};
+
+export function upgradeHousehold(data: Legacy | Household): { household: Household; changed: boolean } {
+  const h = data as Legacy;
+  const legacyOpening = h.settings.opening.account;
+  const needsAccount = !h.accounts || (h.accounts.length === 0 && (h.settings.setupDone || legacyOpening !== undefined));
+  const needsBookings = h.bookings.some((b) => !b.accountId && (b.till === 'account' || b.kind === 'withdrawal'));
+  const needsClosing = h.months.some((m) => m.closing && !('accounts' in m.closing.actual));
+  if (!needsAccount && !needsBookings && !needsClosing && legacyOpening === undefined)
+    return { household: h as Household, changed: false };
+
+  let accounts = h.accounts ?? [];
+  if (accounts.length === 0 && (h.settings.setupDone || legacyOpening !== undefined))
+    accounts = [{ id: DEFAULT_ACCOUNT_ID, name: 'Girokonto', order: 1, opening: legacyOpening ?? 0, createdAt: h.settings.createdAt }];
+  const main = [...accounts].sort((a, b) => a.order - b.order)[0]?.id;
+
+  const settings = { ...h.settings, opening: { cash: h.settings.opening.cash } };
+  const bookings = h.bookings.map((b): Booking => (!b.accountId && main && (b.till === 'account' || b.kind === 'withdrawal') ? { ...b, accountId: main } : b));
+  const months = h.months.map((m): Month => {
+    if (!m.closing || 'accounts' in m.closing.actual) return m;
+    const old = m.closing.actual as unknown as { account: number; cash: number };
+    return { ...m, closing: { ...m.closing, actual: { accounts: main ? { [main]: old.account } : {}, cash: old.cash } } };
+  });
+  return { household: { ...h, settings, accounts, bookings, months }, changed: true };
+}

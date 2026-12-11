@@ -5,6 +5,7 @@ import { useHousehold } from '../../data/StoreContext';
 import { giveNow } from '../../domain/actions';
 import { formatDayMonth, formatLong, monthName } from '../../domain/dates';
 import {
+  activeAccounts,
   balances,
   fixedStatus,
   freeMoney,
@@ -22,6 +23,7 @@ import { nextToPlan } from '../../domain/monthFlow';
 import { Icon, IconDisc } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
 import { PotLine } from '../pots/PotLine';
+import { CASH_KEY, tillRows } from '../month/tills';
 
 export function TodayPage() {
   const h = useHousehold();
@@ -31,9 +33,13 @@ export function TodayPage() {
   const b = balances(h);
   const tills = (
     <div className="tills">
-      <span>
-        Konto <b className="num">{formatEuro(b.account)}</b>
-      </span>
+      {tillRows(h)
+        .filter((r) => r.key !== CASH_KEY)
+        .map((r) => (
+          <span key={r.key}>
+            {r.label} <b className="num">{formatEuro(r.app)}</b>
+          </span>
+        ))}
       <span>
         Geldbeutel <b className="num">{formatEuro(b.cash)}</b>
       </span>
@@ -46,7 +52,7 @@ export function TodayPage() {
       <>
         <PageHead line={formatLong(today)} />
         <section className="card">
-          <div className="label-caps">{next ? `Für ${monthName(next.month)} zu verteilen` : 'Auf Konto und im Geldbeutel'}</div>
+          <div className="label-caps">{next ? `Für ${monthName(next.month)} zu verteilen` : `Auf ${activeAccounts(h, true).length > 1 ? 'den Konten' : 'Konto'} und im Geldbeutel`}</div>
           <div className="big-sum">{formatEuro(next ? next.available : b.total)}</div>
           {tills}
         </section>

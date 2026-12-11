@@ -13,6 +13,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.5.0',
+    date: '2026-12-11',
+    title: 'Mehrere Girokonten',
+    changes: [
+      { area: 'Konten', text: 'Haushalter führt jetzt mehrere Girokonten, jedes mit eigenem Stand. Unter Mehr → Kontostand legst du ein Konto an, benennst es um, machst es zum Hauptkonto oder legst es ab, wenn es leer ist.' },
+      { area: 'Eintragen', text: 'Bei mehreren Konten wählst du, von welchem Konto bezahlt oder abgehoben wird. Neu ist „Umbuchen“: Geld von einem Konto auf ein anderes, ohne dass ein Topf berührt wird.' },
+      { area: 'Monat', text: 'Beim Abschluss und beim Abgleichen gleichst du jedes Konto für sich ab.' },
+      { area: 'Feste Kosten', text: 'Spende und feste Kosten gehen vom Hauptkonto ab; eine feste Ausgabe kann auch ein anderes Konto nennen.' },
+      { area: 'Daten', text: 'Was du schon eingetragen hast, liegt jetzt auf dem Konto „Girokonto“. Ältere Sicherungen lassen sich weiter laden.' },
+    ],
+  },
+  {
     version: '0.4.2',
     date: '2026-12-11',
     title: 'Topf über dem Plan',

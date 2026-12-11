@@ -6,28 +6,58 @@ import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
 import { addBooking, deleteBooking, updateBooking, type BookingInput } from '../../domain/actions';
 import { formatLong, isValidIsoDate, monthName } from '../../domain/dates';
-import { balances, monthlyPots, openMonth, potRest, savingsBalance, savingsPots } from '../../domain/ledger';
-import type { BookingKind, Till } from '../../domain/model';
+import { accountLabel, activeAccounts, balances, mainAccount, monthlyPots, openMonth, potRest, savingsBalance, savingsPots, tillEffect } from '../../domain/ledger';
+import type { Booking, BookingKind } from '../../domain/model';
 import { formatEuro, type Cents } from '../../domain/money';
 import { AmountField, Seg } from '../../ui/bits';
 import { PageHead } from '../../ui/PageHeader';
 
-const KINDS = [
+const KINDS: { value: BookingKind; label: string }[] = [
   { value: 'expense', label: 'Ausgabe' },
   { value: 'income', label: 'Einnahme' },
   { value: 'withdrawal', label: 'Abheben' },
-] as const;
+];
+const TRANSFER = { value: 'transfer' as const, label: 'Umbuchen' };
 
-const TILLS = [
-  { value: 'cash', label: 'Bar' },
-  { value: 'account', label: 'Konto' },
-] as const;
+/** Where the money goes from or to: the wallet or an account. */
+const CASH = 'cash';
 
 const BUTTON: Record<BookingKind, string> = {
   expense: 'Ausgabe eintragen',
   income: 'Einnahme eintragen',
   withdrawal: 'Abhebung eintragen',
+  transfer: 'Umbuchung eintragen',
 };
+
+/** A row of buttons to pick one account (or the wallet). */
+function AccountChoice({
+  label,
+  id,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  id: string;
+  options: { value: string; label: string }[];
+  value: string | undefined;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="field">
+      <span className="field-label" id={id}>
+        {label}
+      </span>
+      <div className="choice-grid" role="group" aria-labelledby={id}>
+        {options.map((o) => (
+          <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function EntryPage() {
   const h = useHousehold();
@@ -40,7 +70,14 @@ export function EntryPage() {
 
   const [kind, setKind] = useState<BookingKind>(editing?.kind ?? 'expense');
   const [amount, setAmount] = useState<Cents | null>(editing ? editing.amount : null);
-  const [till, setTill] = useState<Till>(editing?.till ?? 'cash');
+  const accounts = activeAccounts(h);
+  const several = activeAccounts(h, true).length > 1;
+  const mainId = mainAccount(h)?.id;
+  // Expense and income: the wallet or an account. Withdrawal and transfer: the account it comes from.
+  const [where, setWhere] = useState<string>(
+    editing ? (editing.kind !== 'withdrawal' && editing.kind !== 'transfer' && editing.till === 'cash' ? CASH : (editing.accountId ?? mainId ?? CASH)) : CASH,
+  );
+  const [toId, setToId] = useState<string | undefined>(editing?.toAccountId);
   // From a pot's page the pot comes along preselected.
   const passed = (useLocation().state as { potId?: string } | null)?.potId;
   const [potId, setPotId] = useState<string | undefined>(editing?.potId ?? passed);
@@ -51,28 +88,47 @@ export function EntryPage() {
   const running = monthlyPots(h);
   const saving = savingsPots(h);
   const pot = potId ? h.pots.find((p) => p.id === potId) : undefined;
-  const valid = amount !== null && amount > 0 && isValidIsoDate(date) && (kind !== 'expense' || !!pot);
+  const fromAccount = where === CASH ? mainId : where;
+  const valid =
+    amount !== null &&
+    amount > 0 &&
+    isValidIsoDate(date) &&
+    (kind !== 'expense' || !!pot) &&
+    (kind === 'expense' || kind === 'income' || !!fromAccount) &&
+    (kind !== 'transfer' || (!!toId && toId !== fromAccount));
+
+  const chooseKind = (k: BookingKind) => {
+    setKind(k);
+    // Withdrawal and transfer always start from an account.
+    if ((k === 'withdrawal' || k === 'transfer') && where === CASH) setWhere(mainId ?? CASH);
+  };
+
+  // The entry as it would be made.
+  const draft: Booking | null = useMemo(() => {
+    if (amount === null || amount <= 0) return null;
+    const base = { id: '', month: '', date, amount, note: '', createdAt: '' };
+    if (kind === 'transfer') return toId ? { ...base, kind, till: 'account', accountId: fromAccount, toAccountId: toId } : null;
+    if (kind === 'withdrawal') return { ...base, kind, till: 'account', accountId: fromAccount };
+    return where === CASH ? { ...base, kind, till: 'cash' } : { ...base, kind, till: 'account', accountId: where };
+  }, [amount, kind, where, toId, fromAccount, date]);
 
   // What the entry would leave behind, said before it is made.
   const effect = useMemo(() => {
-    if (!month || amount === null || amount <= 0) return null;
+    if (!month || !draft) return null;
     const b = balances(h);
-    // When changing, take the old entry out first.
-    const old = editing;
-    let account = b.account;
+    const accountsAfter = { ...b.accounts };
     let cash = b.cash;
-    if (old) {
-      const sign = old.kind === 'expense' ? 1 : -1;
-      if (old.kind === 'withdrawal') {
-        account += old.amount;
-        cash -= old.amount;
-      } else if (old.till === 'account') account += sign * old.amount;
-      else cash += sign * old.amount;
+    // When changing, take the old entry out first.
+    if (editing) {
+      const e = tillEffect(editing);
+      for (const [a, v] of e.accounts) accountsAfter[a] = (accountsAfter[a] ?? 0) - v;
+      cash -= e.cash;
     }
-    if (kind === 'withdrawal') return { account: account - amount, cash: cash + amount };
-    const delta = kind === 'expense' ? -amount : amount;
-    return till === 'account' ? { account: account + delta, cash } : { account, cash: cash + delta };
-  }, [h, month, amount, kind, till, editing]);
+    const e = tillEffect(draft);
+    for (const [a, v] of e.accounts) accountsAfter[a] = (accountsAfter[a] ?? 0) + v;
+    cash += e.cash;
+    return { accounts: accountsAfter, cash };
+  }, [h, month, draft, editing]);
 
   if (!month) {
     return (
@@ -109,7 +165,20 @@ export function EntryPage() {
   const submit = async () => {
     if (!valid || busy || amount === null) return;
     setBusy(true);
-    const input: BookingInput = { date, amount, kind, till, potId: kind === 'expense' ? potId : undefined, note };
+    const input: BookingInput =
+      kind === 'transfer'
+        ? { date, amount, kind, till: 'account', accountId: fromAccount, toAccountId: toId, note }
+        : kind === 'withdrawal'
+          ? { date, amount, kind, till: 'account', accountId: fromAccount, note }
+          : {
+              date,
+              amount,
+              kind,
+              till: where === CASH ? 'cash' : 'account',
+              accountId: where === CASH ? undefined : where,
+              potId: kind === 'expense' ? potId : undefined,
+              note,
+            };
     const ok = await act(
       (x) => (editing ? updateBooking(x, editing.id, input) : addBooking(x, input, nowIso())),
       editing ? 'Geändert' : 'Eingetragen',
@@ -140,16 +209,58 @@ export function EntryPage() {
             void submit();
           }}
         >
-          <Seg label="Art des Eintrags" value={kind} options={KINDS} onChange={setKind} full />
+          <Seg label="Art des Eintrags" value={kind} options={accounts.length > 1 ? [...KINDS, TRANSFER] : KINDS} onChange={chooseKind} full />
 
           <section className="card">
             <div className="amount-row">
               <AmountField label="Betrag" cents={amount} onCents={setAmount} big />
-              {kind !== 'withdrawal' && (
-                <Seg label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'} value={till} options={TILLS} onChange={setTill} compact />
+              {!several && (kind === 'expense' || kind === 'income') && mainId && (
+                <Seg
+                  label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'}
+                  value={where}
+                  options={[
+                    { value: CASH, label: 'Bar' },
+                    { value: mainId, label: 'Konto' },
+                  ]}
+                  onChange={setWhere}
+                  compact
+                />
               )}
             </div>
-            {kind === 'withdrawal' && <p className="field-hint">Vom Konto in den Geldbeutel. Das ist keine Ausgabe; kein Topf wird berührt.</p>}
+            {several && (kind === 'expense' || kind === 'income') && (
+              <AccountChoice
+                label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'}
+                id="where-label"
+                options={[{ value: CASH, label: 'Bar' }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]}
+                value={where}
+                onChange={setWhere}
+              />
+            )}
+            {several && (kind === 'withdrawal' || kind === 'transfer') && (
+              <AccountChoice
+                label={kind === 'withdrawal' ? 'Von welchem Konto' : 'Von'}
+                id="from-label"
+                options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+                value={fromAccount}
+                onChange={(v) => {
+                  setWhere(v);
+                  if (v === toId) setToId(undefined);
+                }}
+              />
+            )}
+            {kind === 'transfer' && (
+              <AccountChoice
+                label="Auf"
+                id="to-label"
+                options={accounts.filter((a) => a.id !== fromAccount).map((a) => ({ value: a.id, label: a.name }))}
+                value={toId}
+                onChange={setToId}
+              />
+            )}
+            {kind === 'withdrawal' && (
+              <p className="field-hint">{several ? 'In den Geldbeutel.' : 'Vom Konto in den Geldbeutel.'} Das ist keine Ausgabe; kein Topf wird berührt.</p>
+            )}
+            {kind === 'transfer' && <p className="field-hint">Von einem Konto auf ein anderes. Das ist keine Ausgabe; kein Topf wird berührt.</p>}
 
             {kind === 'expense' && (
               <div className="field">
@@ -181,7 +292,7 @@ export function EntryPage() {
             )}
 
             <div className="field">
-              <label htmlFor="note">{kind === 'income' ? 'Woher (freiwillig)' : 'Wofür (freiwillig)'}</label>
+              <label htmlFor="note">{kind === 'income' ? 'Woher (freiwillig)' : kind === 'transfer' ? 'Notiz (freiwillig)' : 'Wofür (freiwillig)'}</label>
               <input id="note" className="input" value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" enterKeyHint="done" />
             </div>
             <div className="field">
@@ -196,12 +307,7 @@ export function EntryPage() {
           {(potHint || effect) && (
             <p className="hint">
               {potHint}{' '}
-              {effect &&
-                (kind === 'withdrawal'
-                  ? `Auf dem Konto bleiben ${formatEuro(effect.account)}, im Geldbeutel sind dann ${formatEuro(effect.cash)}.`
-                  : till === 'cash'
-                    ? `Im Geldbeutel ${kind === 'expense' ? 'bleiben' : 'sind dann'} ${formatEuro(effect.cash)}.`
-                    : `Auf dem Konto ${kind === 'expense' ? 'bleiben' : 'sind dann'} ${formatEuro(effect.account)}.`)}
+              {effect && draft && effectText(draft, effect, several, (a) => accountLabel(h, a))}
               {kind === 'income' && ' Eine Einnahme bleibt bis zum Abschluss unverteilt.'}
             </p>
           )}
@@ -227,4 +333,22 @@ export function EntryPage() {
       )}
     </>
   );
+}
+
+/** One sentence: how much is left where the entry touches. */
+function effectText(
+  b: Booking,
+  after: { accounts: Record<string, Cents>; cash: Cents },
+  several: boolean,
+  name: (id: string | undefined) => string,
+): string {
+  const acc = (id: string | undefined) => formatEuro(after.accounts[id ?? ''] ?? 0);
+  if (several) {
+    const parts = tillEffect(b).accounts.map(([id]) => `${name(id)} ${acc(id)}`);
+    if (b.kind === 'withdrawal' || (b.kind !== 'transfer' && b.till === 'cash')) parts.push(`Geldbeutel ${formatEuro(after.cash)}`);
+    return `Danach: ${parts.join(', ')}.`;
+  }
+  if (b.kind === 'withdrawal') return `Auf dem Konto bleiben ${acc(b.accountId)}, im Geldbeutel sind dann ${formatEuro(after.cash)}.`;
+  const verb = b.kind === 'expense' ? 'bleiben' : 'sind dann';
+  return b.till === 'cash' ? `Im Geldbeutel ${verb} ${formatEuro(after.cash)}.` : `Auf dem Konto ${verb} ${acc(b.accountId)}.`;
 }

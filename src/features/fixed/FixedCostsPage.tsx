@@ -12,7 +12,7 @@ import {
   updateFixedCost,
 } from '../../domain/actions';
 import { formatDayMonth, monthName, monthOf, type IsoDate } from '../../domain/dates';
-import { fixedDue, fixedStatus, openMonth, type FixedStatus } from '../../domain/ledger';
+import { activeAccounts, fixedAccountId, fixedDue, fixedStatus, mainAccount, openMonth, type FixedStatus } from '../../domain/ledger';
 import type { FixedCost, Household, Month, Rhythm } from '../../domain/model';
 import { formatEuro, sum, type Cents } from '../../domain/money';
 import { dueDate } from '../../domain/monthFlow';
@@ -129,6 +129,8 @@ interface Draft {
   day: number;
   rhythm: Rhythm;
   month: number;
+  /** Empty: the main account. */
+  accountId: string;
 }
 
 /** Create or change the template of a fixed cost. */
@@ -142,10 +144,21 @@ function TemplateSheet({ fixed, onClose }: { fixed?: FixedCost; onClose: () => v
     day: fixed?.day ?? 1,
     rhythm: fixed?.rhythm ?? 'monthly',
     month: fixed?.month ?? Number(today.slice(5, 7)),
+    // The main account shows as "Hauptkonto", whichever it is.
+    accountId: fixed && fixedAccountId(h, fixed.id) !== mainAccount(h)?.id ? (fixedAccountId(h, fixed.id) ?? '') : '',
   });
+  const accounts = activeAccounts(h);
+  const main = mainAccount(h);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const valid = d.name.trim() !== '' && d.amount !== null && d.amount > 0;
-  const input = () => ({ name: d.name, amount: d.amount!, day: d.day, rhythm: d.rhythm, month: d.rhythm === 'yearly' ? d.month : undefined });
+  const input = () => ({
+    name: d.name,
+    amount: d.amount!,
+    day: d.day,
+    rhythm: d.rhythm,
+    month: d.rhythm === 'yearly' ? d.month : undefined,
+    accountId: d.accountId || undefined,
+  });
   const open = openMonth(h);
 
   const save = async () => {
@@ -183,6 +196,21 @@ function TemplateSheet({ fixed, onClose }: { fixed?: FixedCost; onClose: () => v
           <DaySelect id="fixed-day" value={d.day} onChange={(day) => set({ day })} label="Am Tag" />
           {d.rhythm === 'yearly' && <MonthOfYearSelect id="fixed-month" value={d.month} onChange={(month) => set({ month })} label="Im Monat" />}
         </div>
+        {accounts.length > 1 && (
+          <div className="field">
+            <label htmlFor="fixed-account">Vom Konto</label>
+            <select id="fixed-account" className="input" value={d.accountId} onChange={(e) => set({ accountId: e.target.value })}>
+              <option value="">Hauptkonto ({main?.name})</option>
+              {accounts
+                .filter((a) => a.id !== main?.id)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
         {open && (
           <p className="field-hint">
             {fixed

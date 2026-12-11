@@ -5,11 +5,26 @@
 import type { IsoDate, MonthId } from './dates';
 import type { Cents } from './money';
 
-/** The two tills: the bank account and the wallet. */
+/** The two kinds of till: a bank account (one of the accounts) and the wallet. */
 export type Till = 'account' | 'cash';
 
-/** Taking cash from the account is a transfer (withdrawal), never an expense. */
-export type BookingKind = 'expense' | 'income' | 'withdrawal';
+/**
+ * Taking cash from an account is a withdrawal, moving money between two
+ * accounts a transfer; neither is an expense.
+ */
+export type BookingKind = 'expense' | 'income' | 'withdrawal' | 'transfer';
+
+/** A bank account (Girokonto). The first by order is the main account: giving and fixed costs go from it unless said otherwise. */
+export interface Account {
+  id: string;
+  name: string;
+  order: number;
+  /** Balance before the first booking (set at setup, or when the account is added). */
+  opening: Cents;
+  /** No longer used; only with a balance of 0. Its history stays. */
+  archived?: boolean;
+  createdAt: string;
+}
 
 /** A running pot of the month, a savings goal, or the reserve. */
 export type PotKind = 'monthly' | 'goal' | 'reserve';
@@ -43,6 +58,8 @@ export interface FixedCost {
   /** Yearly: the month (1–12). */
   month?: number;
   order: number;
+  /** The account it is debited from; missing means the main account. */
+  accountId?: string;
   archived?: boolean;
   createdAt: string;
 }
@@ -58,8 +75,8 @@ export interface FixedItem {
 }
 
 export interface Closing {
-  /** The balances as they really were at the close. */
-  actual: { account: Cents; cash: Cents };
+  /** The balances as they really were at the close: per account, and the wallet. */
+  actual: Balances;
   /** Rests taken into the next month, per pot. */
   carry: Record<string, Cents>;
   /** Rests put aside, each into a goal or the reserve. */
@@ -99,8 +116,12 @@ export interface Booking {
   /** Always positive, except for a reconciliation adjustment that adds money (then negative). */
   amount: Cents;
   kind: BookingKind;
-  /** Expense and income: which till. Withdrawal: always from the account into the wallet. */
+  /** Expense and income: which till. Withdrawal and transfer: always 'account'. */
   till: Till;
+  /** Till 'account', withdrawal and transfer: the account (for a transfer, where the money comes from). */
+  accountId?: string;
+  /** Transfer: the account the money goes to. */
+  toAccountId?: string;
   /** Expense from a pot (running pot, goal or reserve). */
   potId?: string;
   /** Expense confirming a fixed cost of this month. */
@@ -131,15 +152,22 @@ export interface SavingsMove {
 export interface Settings {
   id: 'me';
   setupDone: boolean;
-  /** Balances before the first booking. Set at setup so that the computed balances match what was entered. */
-  opening: { account: Cents; cash: Cents };
+  /** The wallet before the first booking (the accounts keep their own opening). */
+  opening: { cash: Cents };
   /** Closed months for the averages (default 3). */
   averageMonths: number;
   createdAt: string;
 }
 
+/** What is in each account and in the wallet. */
+export interface Balances {
+  accounts: Record<string, Cents>;
+  cash: Cents;
+}
+
 export interface Household {
   settings: Settings;
+  accounts: Account[];
   pots: Pot[];
   fixedCosts: FixedCost[];
   months: Month[];
@@ -149,7 +177,8 @@ export interface Household {
 
 export function emptyHousehold(now: string): Household {
   return {
-    settings: { id: 'me', setupDone: false, opening: { account: 0, cash: 0 }, averageMonths: 3, createdAt: now },
+    settings: { id: 'me', setupDone: false, opening: { cash: 0 }, averageMonths: 3, createdAt: now },
+    accounts: [],
     pots: [],
     fixedCosts: [],
     months: [],

@@ -4,8 +4,8 @@
  * A rule that would be broken throws a RuleError with a sentence for the user.
  */
 import type { IsoDate } from './dates';
-import { fixedStatus, freeMoney, openMonth, potById, savingsBalance } from './ledger';
-import { newId, type Booking, type BookingKind, type FixedCost, type Household, type Month, type Pot, type PotKind, type Rhythm, type Till } from './model';
+import { accountById, activeAccounts, balances, byOrder, fixedAccountId, fixedStatus, freeMoney, mainAccount, openMonth, potById, savingsBalance } from './ledger';
+import { newId, type Account, type Booking, type BookingKind, type FixedCost, type Household, type Month, type Pot, type PotKind, type Rhythm, type Till } from './model';
 import { assertCents, type Cents } from './money';
 
 export class RuleError extends Error {
@@ -37,8 +37,20 @@ export interface BookingInput {
   amount: Cents;
   kind: BookingKind;
   till: Till;
+  /** Till 'account', withdrawal, transfer: which account; missing means the main account. */
+  accountId?: string;
+  /** Transfer: the account the money goes to. */
+  toAccountId?: string;
   potId?: string;
   note?: string;
+}
+
+/** The account a booking goes from: the one chosen, or the main account. */
+function requireAccount(h: Household, id: string | undefined): string {
+  const acc = id ? accountById(h, id) : mainAccount(h);
+  if (!acc) throw new RuleError('Leg zuerst ein Konto an.');
+  if (acc.archived) throw new RuleError(`${acc.name} wird nicht mehr geführt. Wähle ein anderes Konto.`);
+  return acc.id;
 }
 
 function checkBooking(h: Household, input: BookingInput): Omit<Booking, 'id' | 'month' | 'createdAt'> {
@@ -47,16 +59,34 @@ function checkBooking(h: Household, input: BookingInput): Omit<Booking, 'id' | '
   if (input.kind === 'expense') {
     const pot = input.potId ? potById(h, input.potId) : undefined;
     if (!pot || pot.archived) throw new RuleError('Wähle den Topf, aus dem die Ausgabe geht.');
-    return { date: input.date, amount: input.amount, kind: 'expense', till: input.till, potId: pot.id, note };
+    const accountId = input.till === 'account' ? requireAccount(h, input.accountId) : undefined;
+    return { date: input.date, amount: input.amount, kind: 'expense', till: input.till, accountId, potId: pot.id, note };
   }
-  if (input.kind === 'income') return { date: input.date, amount: input.amount, kind: 'income', till: input.till, note };
-  // Withdrawal: always from the account into the wallet.
-  return { date: input.date, amount: input.amount, kind: 'withdrawal', till: 'account', note };
+  if (input.kind === 'income') {
+    const accountId = input.till === 'account' ? requireAccount(h, input.accountId) : undefined;
+    return { date: input.date, amount: input.amount, kind: 'income', till: input.till, accountId, note };
+  }
+  if (input.kind === 'transfer') {
+    const from = requireAccount(h, input.accountId);
+    if (!input.toAccountId) throw new RuleError('Wähle das Konto, auf das das Geld geht.');
+    const to = requireAccount(h, input.toAccountId);
+    if (from === to) throw new RuleError('Umbuchen geht nur zwischen zwei verschiedenen Konten.');
+    return { date: input.date, amount: input.amount, kind: 'transfer', till: 'account', accountId: from, toAccountId: to, note };
+  }
+  // Withdrawal: always from an account into the wallet.
+  return { date: input.date, amount: input.amount, kind: 'withdrawal', till: 'account', accountId: requireAccount(h, input.accountId), note };
+}
+
+/** Drops the fields a booking does not use (no `undefined` keys in the stored rows). */
+function tidy(b: Booking): Booking {
+  const out = { ...b };
+  for (const k of ['note', 'potId', 'accountId', 'toAccountId'] as const) if (out[k] === undefined) delete out[k];
+  return out;
 }
 
 export function addBooking(h: Household, input: BookingInput, now: string): Household {
   const month = requireOpenMonth(h);
-  const booking: Booking = { id: newId(), month: month.id, createdAt: now, ...checkBooking(h, input) };
+  const booking = tidy({ id: newId(), month: month.id, createdAt: now, ...checkBooking(h, input) });
   return { ...h, bookings: [...h.bookings, booking] };
 }
 
@@ -68,13 +98,13 @@ function requireEditable(h: Household, id: string): Booking {
   return b;
 }
 
-/** Changes an ordinary booking (expense, income, withdrawal) of the open month. */
+/** Changes an ordinary booking (expense, income, withdrawal, transfer) of the open month. */
 export function updateBooking(h: Household, id: string, input: BookingInput): Household {
   const b = requireEditable(h, id);
   if (b.fixedCostId || b.giving || b.adjustment) throw new RuleError('Dieser Eintrag lässt sich hier nicht ändern.');
-  const changed: Booking = { ...b, ...checkBooking(h, input) };
+  const fresh = checkBooking(h, input);
+  const changed = tidy({ ...b, potId: undefined, accountId: undefined, toAccountId: undefined, ...fresh });
   if (!changed.note) delete changed.note;
-  if (changed.kind !== 'expense') delete changed.potId;
   return { ...h, bookings: h.bookings.map((x) => (x.id === id ? changed : x)) };
 }
 
@@ -100,6 +130,7 @@ export function confirmFixed(h: Household, fixedCostId: string, opts: { amount?:
     amount,
     kind: 'expense',
     till: 'account',
+    accountId: requireAccount(h, fixedAccountId(h, fixedCostId)),
     fixedCostId,
     note: status.item.name,
     createdAt: now,
@@ -145,7 +176,17 @@ export function giveNow(h: Household, date: IsoDate, now: string): Household {
   const month = requireOpenMonth(h);
   if (month.giving <= 0) throw new RuleError('Für diesen Monat ist nichts zum Geben geplant.');
   if (h.bookings.some((b) => b.month === month.id && b.giving)) throw new RuleError('Die Spende dieses Monats ist schon eingetragen.');
-  const booking: Booking = { id: newId(), month: month.id, date, amount: month.giving, kind: 'expense', till: 'account', giving: true, createdAt: now };
+  const booking: Booking = {
+    id: newId(),
+    month: month.id,
+    date,
+    amount: month.giving,
+    kind: 'expense',
+    till: 'account',
+    accountId: requireAccount(h, undefined),
+    giving: true,
+    createdAt: now,
+  };
   return { ...h, bookings: [...h.bookings, booking] };
 }
 
@@ -275,6 +316,8 @@ export interface FixedCostInput {
   day: number;
   rhythm: Rhythm;
   month?: number;
+  /** The account it is debited from; missing means the main account. */
+  accountId?: string;
 }
 
 function cleanFixed(input: FixedCostInput): Pick<FixedCost, 'name' | 'amount' | 'day' | 'rhythm' | 'month'> {
@@ -292,6 +335,7 @@ function cleanFixed(input: FixedCostInput): Pick<FixedCost, 'name' | 'amount' | 
 export function addFixedCost(h: Household, input: FixedCostInput, now: string): { household: Household; fixedCost: FixedCost } {
   const order = Math.max(0, ...h.fixedCosts.map((f) => f.order)) + 1;
   const fixedCost: FixedCost = { id: newId(), order, createdAt: now, ...cleanFixed(input) };
+  if (input.accountId) fixedCost.accountId = requireAccount(h, input.accountId);
   return { household: { ...h, fixedCosts: [...h.fixedCosts, fixedCost] }, fixedCost };
 }
 
@@ -301,6 +345,8 @@ export function updateFixedCost(h: Household, id: string, input: FixedCostInput)
   if (!f) throw new RuleError('Diese feste Ausgabe gibt es nicht.');
   const changed: FixedCost = { ...f, ...cleanFixed(input) };
   if (changed.rhythm === 'monthly') delete changed.month;
+  if (input.accountId) changed.accountId = requireAccount(h, input.accountId);
+  else delete changed.accountId;
   return { ...h, fixedCosts: h.fixedCosts.map((x) => (x.id === id ? changed : x)) };
 }
 
@@ -315,4 +361,61 @@ export function setFixedCostArchived(h: Household, id: string, archived: boolean
       return copy;
     }),
   };
+}
+
+// ------------------------------------------------------------------ accounts
+
+function cleanAccountName(h: Household, name: string, id?: string): string {
+  const n = name.trim();
+  if (!n) throw new RuleError('Gib dem Konto einen Namen.');
+  if (h.accounts.some((a) => a.id !== id && !a.archived && a.name.toLowerCase() === n.toLowerCase()))
+    throw new RuleError('Ein Konto mit diesem Namen gibt es schon.');
+  return n;
+}
+
+/**
+ * Adds an account. Money already in it is new to the plan: it counts as not yet
+ * distributed in the running month (so the check sum still holds).
+ */
+export function addAccount(h: Household, input: { name: string; balance: Cents }, now: string): { household: Household; account: Account } {
+  assertCents(input.balance);
+  const name = cleanAccountName(h, input.name);
+  const month = openMonth(h);
+  if (input.balance !== 0 && !month && h.settings.setupDone)
+    throw new RuleError('Ein Konto, auf dem schon Geld liegt, legst du an, wenn ein Monat läuft. Ein leeres geht jederzeit.');
+  const order = Math.max(0, ...h.accounts.map((a) => a.order)) + 1;
+  const account: Account = { id: newId(), name, order, opening: input.balance, createdAt: now };
+  let next: Household = { ...h, accounts: [...h.accounts, account] };
+  if (month && input.balance !== 0) next = replaceMonth(next, { ...month, start: month.start + input.balance });
+  return { household: next, account };
+}
+
+export function renameAccount(h: Household, id: string, name: string): Household {
+  const acc = accountById(h, id);
+  if (!acc) throw new RuleError('Dieses Konto gibt es nicht.');
+  const changed = { ...acc, name: cleanAccountName(h, name, id) };
+  return { ...h, accounts: h.accounts.map((a) => (a.id === id ? changed : a)) };
+}
+
+/** Makes an account the main account: it moves to the top. */
+export function setMainAccount(h: Household, id: string): Household {
+  const acc = accountById(h, id);
+  if (!acc || acc.archived) throw new RuleError('Dieses Konto gibt es nicht.');
+  const order = Math.min(...h.accounts.map((a) => a.order)) - 1;
+  return { ...h, accounts: h.accounts.map((a) => (a.id === id ? { ...a, order } : a)) };
+}
+
+/** An account no longer used: only when nothing is in it, and never the last one. */
+export function setAccountArchived(h: Household, id: string, archived: boolean): Household {
+  const acc = accountById(h, id);
+  if (!acc) return h;
+  if (archived) {
+    if (activeAccounts(h).length <= 1) throw new RuleError('Ein Konto braucht Haushalter mindestens.');
+    if ((balances(h).accounts[id] ?? 0) !== 0)
+      throw new RuleError(`Auf ${acc.name} liegt noch Geld. Buche es zuerst um, dann lässt es sich ablegen.`);
+  }
+  const changed = { ...acc };
+  if (archived) changed.archived = true;
+  else delete changed.archived;
+  return { ...h, accounts: h.accounts.map((a) => (a.id === id ? changed : a)).sort(byOrder) };
 }

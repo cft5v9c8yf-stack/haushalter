@@ -5,7 +5,7 @@
  * the screens.
  */
 import { addBooking, confirmFixed, type BookingInput } from './actions';
-import { balances, fixedStatus, monthlyPots, openMonth, savingsPots } from './ledger';
+import { balances, fixedStatus, mainAccount, monthlyPots, openMonth, savingsPots } from './ledger';
 import type { Household } from './model';
 import { euro } from './money';
 import { closeMonth, draftPlan, releaseMonth, type LeftoverChoice } from './monthFlow';
@@ -50,7 +50,7 @@ function closeAll(h: Household, date: string, save: Record<string, string>, actu
   const app = balances(h);
   return closeMonth(
     h,
-    { actual: actual ? { account: euro(actual.account), cash: euro(actual.cash) } : { account: app.account, cash: app.cash }, leftovers, date },
+    { actual: actual ? { accounts: { [mainAccount(h)!.id]: euro(actual.account) }, cash: euro(actual.cash) } : { accounts: app.accounts, cash: app.cash }, leftovers, date },
     at(date),
   );
 }
@@ -84,7 +84,7 @@ export function exampleOctober(): Household {
         { name: 'Urlaub', kind: 'goal', saved: euro(300), target: euro(1500), targetMonth: '2027-07', rate: euro(150) },
         { name: 'Rücklage', kind: 'reserve', saved: euro(16), rate: 0 },
       ],
-      account: euro(2986),
+      accounts: [{ name: 'Girokonto', balance: euro(2986) }],
       cash: euro(50),
     },
     at('2026-10-01'),

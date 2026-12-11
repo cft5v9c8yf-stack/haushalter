@@ -4,12 +4,14 @@
  * find the entries.
  */
 import Dexie, { type Table } from 'dexie';
-import type { Booking, FixedCost, Household, Month, Pot, SavingsMove, Settings } from '../domain/model';
+import type { Account, Booking, FixedCost, Household, Month, Pot, SavingsMove, Settings } from '../domain/model';
+import { upgradeHousehold } from '../domain/upgrade';
 
 export const DB_NAME = 'haushalter';
 
 export class HaushalterDB extends Dexie {
   settings!: Table<Settings, string>;
+  accounts!: Table<Account, string>;
   pots!: Table<Pot, string>;
   fixedCosts!: Table<FixedCost, string>;
   months!: Table<Month, string>;
@@ -26,25 +28,37 @@ export class HaushalterDB extends Dexie {
       bookings: 'id, month, date',
       savings: 'id, potId, month',
     });
+    // 0.5.0: several accounts. The data itself is brought up to date on loading (domain/upgrade.ts).
+    this.version(2).stores({ accounts: 'id' });
   }
 }
 
-export const TABLES = ['pots', 'fixedCosts', 'months', 'bookings', 'savings'] as const;
+export const TABLES = ['accounts', 'pots', 'fixedCosts', 'months', 'bookings', 'savings'] as const;
 type ListTable = (typeof TABLES)[number];
 
 export async function loadHousehold(db: HaushalterDB): Promise<Household | undefined> {
   return db.transaction('r', [db.settings, ...TABLES.map((t) => db[t])], async () => {
     const settings = await db.settings.get('me');
     if (!settings) return undefined;
-    const [pots, fixedCosts, months, bookings, savings] = await Promise.all([
+    const [accounts, pots, fixedCosts, months, bookings, savings] = await Promise.all([
+      db.accounts.toArray(),
       db.pots.toArray(),
       db.fixedCosts.toArray(),
       db.months.toArray(),
       db.bookings.toArray(),
       db.savings.toArray(),
     ]);
-    return { settings, pots, fixedCosts, months, bookings, savings };
+    return { settings, accounts, pots, fixedCosts, months, bookings, savings };
   });
+}
+
+/** Loads and, where the data comes from an older version, brings it up to date and writes it back. */
+export async function loadAndUpgrade(db: HaushalterDB): Promise<Household | undefined> {
+  const stored = await loadHousehold(db);
+  if (!stored) return undefined;
+  const { household, changed } = upgradeHousehold(stored);
+  if (changed) await saveChanges(db, stored, household);
+  return household;
 }
 
 /**
