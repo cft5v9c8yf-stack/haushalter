@@ -320,6 +320,18 @@ export function updatePot(h: Household, id: string, input: Omit<PotInput, 'kind'
   return { ...h, pots: h.pots.map((p) => (p.id === id ? changed : p)) };
 }
 
+/** How a running pot shows on Heute: pinned or not, and as a wide tile. */
+export function setPotTile(h: Household, id: string, tile: { pinned: boolean; wide: boolean }): Household {
+  const pot = potById(h, id);
+  if (!pot || pot.kind !== 'monthly') throw new RuleError('Nur ein Topf des Monats steht auf „Heute“.');
+  const changed = { ...pot };
+  if (tile.pinned) delete changed.unpinned;
+  else changed.unpinned = true;
+  if (tile.wide) changed.wide = true;
+  else delete changed.wide;
+  return { ...h, pots: h.pots.map((p) => (p.id === id ? changed : p)) };
+}
+
 export function setPotArchived(h: Household, id: string, archived: boolean): Household {
   const pot = potById(h, id);
   if (!pot) return h;
