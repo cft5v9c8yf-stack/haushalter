@@ -1030,7 +1030,7 @@ select.input {
   padding: 10px 12px 12px;
   margin: 10px 0;
 }
-.setup-block .field:first-child {
+.setup-block > .field:first-child {
   margin-top: 0;
 }
 .setup-block-head {

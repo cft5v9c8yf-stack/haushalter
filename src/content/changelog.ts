@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.10.1',
+    date: '2026-12-11',
+    title: 'Felder in einer Höhe',
+    changes: [
+      { area: 'Einrichtung', text: 'Felder, die nebeneinanderstehen, wie „Betrag“ und „Tag im Monat“, stehen wieder auf einer Höhe.' },
+      { area: 'Einrichtung', text: '„Weiter“ lässt sich immer tippen. Fehlt noch etwas, bleibt die Einrichtung stehen, das Feld wird umrandet und darunter steht, was fehlt, zum Beispiel „Hier fehlt noch der Name.“' },
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-12-11',
     title: 'Töpfe als Kacheln',

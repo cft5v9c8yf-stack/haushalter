@@ -72,6 +72,7 @@ export function AmountField({
   hideLabel,
   narrow,
   emptyIsZero,
+  missing,
 }: {
   label: string;
   cents: Cents | null;
@@ -85,6 +86,8 @@ export function AmountField({
   narrow?: boolean;
   /** The caller keeps 0 for an empty field: don't write "0,00" back while it is being cleared. */
   emptyIsZero?: boolean;
+  /** Marks the field as still needed (after "Weiter" was pressed too early). */
+  missing?: boolean;
 }) {
   const autoId = useId();
   const id = givenId ?? autoId;
@@ -113,7 +116,7 @@ export function AmountField({
         autoFocus={autoFocus}
         value={text}
         placeholder="0,00"
-        aria-invalid={invalid || undefined}
+        aria-invalid={invalid || missing || undefined}
         onChange={(e) => {
           setText(e.target.value);
           const c = parseEuro(e.target.value, { allowNegative });
