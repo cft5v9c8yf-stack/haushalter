@@ -13,6 +13,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.6.0',
+    date: '2026-12-11',
+    title: 'Planen mit Wort und Gebet',
+    changes: [
+      { area: 'Planen', text: 'Der neue Monat wird Schritt für Schritt geplant: Innehalten mit Psalm 24 und der vierten Bitte, Zurückschauen und danken, was anvertraut ist, zuerst geben, für das Haus sorgen, das tägliche Brot, vorsorgen, überschlagen und freigeben. Nach der Freigabe steht Gottes Zusage.' },
+      { area: 'Planen', text: 'Die Kurzform „Wie im Dezember planen“ übernimmt die Werte des Vormonats und zeigt nur, was anders ist. Wer so plant, hat geplant.' },
+      { area: 'Planen', text: 'Der Entwurf bleibt mit seinem Schritt erhalten, wenn du unterbrichst. Auf dem iPad stehen Wort und Eingabe nebeneinander.' },
+      { area: 'Geben', text: 'Die Spende lässt sich auf Empfänger verteilen, etwa Gemeinde und Mission; jeder steht dann eigens in der Spendenliste. Der Anteil am Einkommen steht dabei, nur als Auskunft.' },
+      { area: 'Vorsorgen', text: 'Bei der Rücklage steht eine Orientierung: drei Monate fester Kosten und Töpfe. Im Januar fragt die Planung bei den festen Kosten: Brauchen wir das noch?' },
+      { area: 'Rückblick', text: 'Was du beim Planen unter „Wofür ich danke“ schreibst, steht im Rückblick. Es bleibt nur auf diesem Gerät.' },
+      { area: 'Heute', text: 'Wenn ein Monat zu Ende ist oder der neue zu planen ist, lädt eine Karte dazu ein.' },
+    ],
+  },
+  {
     version: '0.5.0',
     date: '2026-12-11',
     title: 'Mehrere Girokonten',

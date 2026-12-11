@@ -95,13 +95,34 @@ describe('Monat abschließen', () => {
   });
 });
 
-describe('Monat planen', () => {
-  it('releases January only when nothing is left free', async () => {
+describe('Monat planen (Assistent)', () => {
+  const weiter = () => fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+
+  it('goes from word and prayer through the eight steps to the release and the promise', async () => {
     at('2027-01-01T08:00:00');
     const { db, router } = await renderPage(exampleDecemberClosed(), '/monat/planen', routes);
-    expect(await screen.findByText(eur('3.512,00 €'))).toBeTruthy();
+    // 1: first the word and the prayer, no number.
+    expect(await screen.findByText(/Die Erde ist des HERRN/)).toBeTruthy();
+    expect(screen.getByText('Unser täglich Brot gib uns heute.')).toBeTruthy();
+    expect(screen.queryByText(/€/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mit der Planung beginnen' }));
+    // 2: looking back, and what we thank for.
+    expect(screen.getByRole('heading', { name: 'Zurückschauen und danken' })).toBeTruthy();
+    expect(screen.getByText('Eingegangen').closest('.kv')!.textContent).toContain(nb('3.512,00 €'));
+    fireEvent.change(screen.getByLabelText('Wofür ich danke (freiwillig)'), { target: { value: 'Gesundheit und Arbeit' } });
+    weiter();
+    // 3: what is entrusted.
+    expect(screen.getByText(eur('3.512,00 €'), { selector: '.big-sum' })).toBeTruthy();
+    weiter();
+    // 4: first give; the share only as information.
+    expect(screen.getByText(/Ehre den HERRN von deinem Gut/)).toBeTruthy();
+    expect(screen.getByText(/8,5 % von dem, was im Dezember eingegangen ist/)).toBeTruthy();
+    weiter();
+    // 5: the house; in January the yearly look at contracts.
     expect(screen.getByText('Kfz-Versicherung')).toBeTruthy();
-    const release = screen.getByRole('button', { name: 'Januar freigeben' }) as HTMLButtonElement;
+    expect(screen.getByText(/Brauchen wir das noch\? Was nicht mehr gebraucht wird/)).toBeTruthy();
+    weiter();
+    // 6: the pots.
     const plans: [string, string][] = [
       ['Lebensmittel', '890'],
       ['Tanken', '300'],
@@ -109,12 +130,19 @@ describe('Monat planen', () => {
       ['Unvorhergesehenes', '90'],
     ];
     for (const [pot, value] of plans) fireEvent.change(screen.getByLabelText(`${pot}: Plan`), { target: { value } });
+    weiter();
+    // 7: provide.
     fireEvent.change(screen.getByLabelText('Urlaub: zurücklegen'), { target: { value: '150' } });
+    expect(screen.getByText(/drei Monate wären rund/)).toBeTruthy();
+    weiter();
+    // 8: the whole month; released only at 0,00 €.
     const free = screen.getByText('Noch frei', { selector: '.kv span' }).closest('.kv')!;
     expect(free.textContent).toContain(nb('0,00 €'));
+    const release = screen.getByRole('button', { name: 'Januar freigeben' }) as HTMLButtonElement;
     expect(release.disabled).toBe(false);
     fireEvent.click(release);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    // No success screen: God's promise.
+    expect(await screen.findByText(/Mein Gott aber fülle aus alle eure Notdurft/)).toBeTruthy();
     const h = (await loadHousehold(db))!;
     const jan = h.months.find((m) => m.id === '2027-01')!;
     expect(jan.status).toBe('open');
@@ -125,14 +153,56 @@ describe('Monat planen', () => {
       [potId(h, 'Unvorhergesehenes')]: 9000,
     });
     expect(jan.fixed.reduce((a, f) => a + f.amount, 0)).toBe(166200);
+    expect(h.months.find((m) => m.id === '2026-12')!.thanks).toBe('Gesundheit und Arbeit');
     expect(localStorage.getItem('hh:plan')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Zu Heute' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 
   it('keeps the release closed while money is free', async () => {
     at('2027-01-01T08:00:00');
     await renderPage(exampleDecemberClosed(), '/monat/planen', routes);
-    const release = (await screen.findByRole('button', { name: 'Januar freigeben' })) as HTMLButtonElement;
-    fireEvent.change(screen.getByLabelText('Lebensmittel: Plan'), { target: { value: '800' } });
-    expect(release.disabled).toBe(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Wie im Dezember planen' }));
+    // "ändern" at the pots: back into the step, then on to the overview.
+    fireEvent.click(screen.getAllByRole('button', { name: 'ändern' })[2]!);
+    expect(screen.getByRole('heading', { name: 'Das tägliche Brot' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Lebensmittel: Plan'), { target: { value: '1' } });
+    weiter();
+    weiter();
+    expect((screen.getByRole('button', { name: 'Januar freigeben' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/frei\. Leg sie in einen Topf oder zurück/)).toBeTruthy();
+  });
+
+  it('the short form shows what is different and is a full plan', async () => {
+    at('2027-01-01T08:00:00');
+    const { db } = await renderPage(exampleDecemberClosed(), '/monat/planen', routes);
+    fireEvent.click(await screen.findByRole('button', { name: 'Wie im Dezember planen' }));
+    const changes = screen.getByRole('region', { name: 'Was anders ist' });
+    expect(changes.textContent).toContain('Kfz-Versicherung kommt dazu (einmal im Jahr)');
+    // December's values place 70 € more than there is: said plainly, the release waits.
+    expect(screen.getByText(eur('70,00 € mehr verteilt, als da ist. Nimm bei einem Topf oder beim Zurücklegen etwas weg.'))).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Januar freigeben' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getAllByRole('button', { name: 'ändern' })[2]!);
+    const lm = screen.getByLabelText('Lebensmittel: Plan') as HTMLInputElement;
+    const value = Number(lm.value.replace('.', '').replace(',', '.'));
+    fireEvent.change(lm, { target: { value: String(value - 70).replace('.', ',') } });
+    weiter();
+    weiter();
+    const release = screen.getByRole('button', { name: 'Januar freigeben' }) as HTMLButtonElement;
+    expect(release.disabled).toBe(false);
+    fireEvent.click(release);
+    expect(await screen.findByText(/Mein Gott aber fülle aus alle eure Notdurft/)).toBeTruthy();
+    expect((await loadHousehold(db))!.months.find((m) => m.id === '2027-01')!.status).toBe('open');
+  });
+
+  it('keeps the step when planning is interrupted', async () => {
+    at('2027-01-01T08:00:00');
+    await renderPage(exampleDecemberClosed(), '/monat/planen', routes);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mit der Planung beginnen' }));
+    weiter();
+    weiter();
+    cleanup();
+    await renderPage(exampleDecemberClosed(), '/monat/planen', routes);
+    expect(await screen.findByRole('heading', { name: 'Zuerst geben' })).toBeTruthy();
   });
 });

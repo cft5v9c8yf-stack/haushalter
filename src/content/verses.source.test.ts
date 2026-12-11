@@ -29,6 +29,9 @@ describe.skipIf(!available)('Bible words against Luther 1912', () => {
   it.each(Object.entries(VERSES))('%s is verbatim', (_key, v) => {
     const [book, cv] = v.source.split(' ') as [string, string];
     const [chapter, verse] = cv.split(',') as [string, string];
-    expect(verseText(dir!, book, chapter, verse)).toBe(v.text);
+    const source = verseText(dir!, book, chapter, verse);
+    if ('part' in v && v.part) {
+      for (const piece of v.text.split('…').map((x) => x.trim()).filter(Boolean)) expect(source).toContain(piece);
+    } else expect(source).toBe(v.text);
   });
 });

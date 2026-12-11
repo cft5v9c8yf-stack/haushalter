@@ -106,6 +106,8 @@ export interface Month {
   releasedAt: string;
   closedAt?: string;
   closing?: Closing;
+  /** "Wofür ich danke", written when the next month was planned (0.6.0). Only on the device. */
+  thanks?: string;
 }
 
 export interface Booking {

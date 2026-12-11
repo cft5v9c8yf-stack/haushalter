@@ -28,6 +28,8 @@ export function ReviewPage() {
   const anyOver = r.rows.some((row) => row.cells.some((c) => c.over));
   const span = r.months.length ? `${monthLong(r.months[0]!.id)} bis ${monthLong(r.months.at(-1)!.id)}` : '';
 
+  // Written in the planning assistant; newest first.
+  const thanks = h.months.filter((m) => m.thanks).sort((a, b) => b.id.localeCompare(a.id));
   return (
     <>
       <PageHead title="Rückblick" line="Was die Töpfe gebraucht haben" back={{ to: '/mehr', label: 'Mehr' }} />
@@ -128,10 +130,22 @@ export function ReviewPage() {
             >
               Spendenliste {year} herunterladen
             </button>
-            <p className="footnote">Eine Liste mit Datum und Betrag, zum Abgleich mit den Zuwendungsbestätigungen für die Steuererklärung.</p>
+            <p className="footnote">Eine Liste mit Datum, Betrag und Empfänger, zum Abgleich mit den Zuwendungsbestätigungen für die Steuererklärung.</p>
           </>
         )}
       </section>
+
+      {thanks.length > 0 && (
+        <section className="card" aria-labelledby="thanks-head">
+          <h2 id="thanks-head">Wofür ich gedankt habe</h2>
+          {thanks.map((m) => (
+            <div key={m.id} className="thanks-item">
+              <div className="label-caps">{monthLong(m.id)}</div>
+              <p>{m.thanks}</p>
+            </div>
+          ))}
+        </section>
+      )}
     </>
   );
 }

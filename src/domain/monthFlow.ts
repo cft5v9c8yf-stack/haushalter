@@ -12,6 +12,7 @@ import {
   bufferPot,
   fixedDue,
   freeMoney,
+  givingBookings,
   lastClosedMonth,
   monthlyPots,
   openFixedTotal,
@@ -193,9 +194,19 @@ export function closeMonth(h: Household, input: CloseInput, now: string): Househ
 
 // ------------------------------------------------------------------ plan
 
+/** One recipient of the giving: the church, a mission, a neighbour in need. */
+export interface Recipient {
+  name: string;
+  amount: Cents;
+}
+
 export interface PlanInput {
   month: MonthId;
   giving: Cents;
+  /** Optional: the giving split among recipients; then it adds up to `giving`. */
+  givingTo?: Recipient[];
+  /** Optional: what the household thanks for, looking back on the closed month. */
+  thanks?: string;
   fixed: FixedItem[];
   plans: Record<string, Cents>;
   rates: Record<string, Cents>;
@@ -245,7 +256,10 @@ export function draftPlan(h: Household): PlanInput | undefined {
   for (const pot of monthlyPots(h)) plans[pot.id] = last.plans[pot.id] ?? 0;
   const rates: Record<string, Cents> = {};
   for (const pot of savingsPots(h)) rates[pot.id] = last.rates[pot.id] ?? 0;
-  return { month: next.month, giving: last.giving, fixed: fixedDue(h.fixedCosts, next.month), plans, rates };
+  // The recipients of last month, if the giving was split.
+  const given = givingBookings(h, last.id);
+  const givingTo = given.length > 0 && given.every((b) => b.note) ? given.map((b) => ({ name: b.note!, amount: b.amount })) : undefined;
+  return { month: next.month, giving: last.giving, givingTo, fixed: fixedDue(h.fixedCosts, next.month), plans, rates };
 }
 
 export function summarizePlan(available: Cents, plan: PlanInput): PlanSummary {
@@ -276,6 +290,13 @@ export function releaseMonth(h: Household, plan: PlanInput, now: string): Househ
   }
   const summary = summarizePlan(next.available, plan);
   if (summary.free !== 0) throw new RuleError('Erst wenn nichts mehr frei ist, kann der Monat freigegeben werden.');
+  const recipients = (plan.givingTo ?? []).filter((r) => r.amount > 0);
+  for (const r of recipients) {
+    assertCents(r.amount);
+    if (!r.name.trim()) throw new RuleError('Jeder Empfänger der Spende braucht einen Namen.');
+  }
+  if (recipients.length > 0 && sum(recipients.map((r) => r.amount)) !== plan.giving)
+    throw new RuleError('Die Empfänger ergeben zusammen nicht die Spende.');
   const date = firstDay(plan.month);
   const plans = Object.fromEntries(Object.entries(plan.plans).filter(([, v]) => v > 0));
   const rates = Object.fromEntries(Object.entries(plan.rates).filter(([, v]) => v > 0));
@@ -291,18 +312,28 @@ export function releaseMonth(h: Household, plan: PlanInput, now: string): Househ
     releasedAt: now,
   };
   const bookings: Booking[] = [];
-  if (plan.giving > 0)
-    bookings.push({
-      id: newId(),
-      month: plan.month,
-      date,
-      amount: plan.giving,
-      kind: 'expense',
-      till: 'account',
-      accountId: mainAccount(h)?.id,
-      giving: true,
-      createdAt: now,
-    });
+  const gifts: { amount: Cents; note?: string }[] = recipients.length > 0 ? recipients.map((r) => ({ amount: r.amount, note: r.name.trim() })) : [{ amount: plan.giving }];
+  for (const g of gifts)
+    if (g.amount > 0)
+      bookings.push({
+        id: newId(),
+        month: plan.month,
+        date,
+        amount: g.amount,
+        kind: 'expense',
+        till: 'account',
+        accountId: mainAccount(h)?.id,
+        giving: true,
+        ...(g.note ? { note: g.note } : {}),
+        createdAt: now,
+      });
+  const last = lastClosedMonth(h)!;
+  const thanks = plan.thanks?.trim();
+  const months = h.months.map((m) => {
+    if (m.id !== last.id || (m.thanks ?? '') === (thanks ?? '')) return m;
+    const { thanks: _, ...rest } = m;
+    return thanks ? { ...rest, thanks } : rest;
+  });
   const moves: SavingsMove[] = Object.entries(rates).map(([potId, amount]) => ({
     id: newId(),
     potId,
@@ -312,7 +343,7 @@ export function releaseMonth(h: Household, plan: PlanInput, now: string): Househ
     source: 'rate',
     createdAt: now,
   }));
-  return { ...h, months: [...h.months, month], bookings: [...h.bookings, ...bookings], savings: [...h.savings, ...moves] };
+  return { ...h, months: [...months, month], bookings: [...h.bookings, ...bookings], savings: [...h.savings, ...moves] };
 }
 
 /** The day a fixed item falls due in its month. */

@@ -3,7 +3,7 @@ import { nowIso, useToday } from '../../app/useToday';
 import { useAct } from '../../app/useAct';
 import { useHousehold } from '../../data/StoreContext';
 import { giveNow } from '../../domain/actions';
-import { formatDayMonth, formatLong, monthName } from '../../domain/dates';
+import { addMonths, formatDayMonth, formatLong, lastDay, monthName } from '../../domain/dates';
 import {
   activeAccounts,
   balances,
@@ -60,8 +60,8 @@ export function TodayPage() {
           <Link to="/monat/planen" className="row-card">
             <IconDisc name="month" />
             <span className="row-card-text">
-              <span className="row-card-title">{monthName(next.month)} planen</span>
-              <span className="row-card-line">Zuerst geben, dann feste Kosten, dann Töpfe, dann zurücklegen</span>
+              <span className="row-card-title">Der {monthName(next.month)} beginnt</span>
+              <span className="row-card-line">Mit Wort und Gebet planen</span>
             </span>
             <span className="chev">
               <Icon name="chevronRight" plain />
@@ -88,6 +88,19 @@ export function TodayPage() {
         <div className="big-sum">{formatEuro(restsTotal(h, month))}</div>
         {tills}
       </section>
+
+      {today > lastDay(month.id) && (
+        <Link to="/monat" className="row-card">
+          <IconDisc name="month" />
+          <span className="row-card-text">
+            <span className="row-card-title">Der {monthName(addMonths(month.id, 1))} beginnt</span>
+            <span className="row-card-line">Den {monthName(month.id)} abschließen, dann mit Wort und Gebet planen</span>
+          </span>
+          <span className="chev">
+            <Icon name="chevronRight" plain />
+          </span>
+        </Link>
+      )}
 
       {month.giving > 0 &&
         (giving.given ? (
