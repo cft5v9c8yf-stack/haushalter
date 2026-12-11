@@ -1032,6 +1032,9 @@ a.btn:not(.primary):not(.quiet):not(.link) {
 .assist-prayer p {
   margin: 6px 0;
 }
+.assist-lines {
+  white-space: pre-line;
+}
 .assist-petition {
   font-family: var(--serif);
   font-size: 1.1rem;

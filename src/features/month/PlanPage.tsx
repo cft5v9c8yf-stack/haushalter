@@ -261,8 +261,13 @@ function Stillness() {
         <p className="footnote">Aus Luthers Kleinem Katechismus.</p>
       </section>
       {PLANNING_PRAYER && (
-        <section className="card assist-prayer" aria-label="Gebet">
-          <p>{PLANNING_PRAYER.text}</p>
+        <section className="card assist-prayer" aria-label={PLANNING_PRAYER.title}>
+          <div className="label-caps">{PLANNING_PRAYER.title}</div>
+          {PLANNING_PRAYER.parts.map((part) => (
+            <p key={part} className="assist-lines">
+              {part}
+            </p>
+          ))}
           <p className="footnote">{PLANNING_PRAYER.source}</p>
         </section>
       )}

@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.8.1',
+    date: '2026-12-11',
+    title: 'Gebet vor der Planung',
+    changes: [
+      { area: 'Planen', text: 'Im ersten Schritt, „Innehalten“, steht nach der vierten Bitte das Gebet vor der Planung: „Großer Gott, wir loben dich“ und eine Bitte nach Augustinus und Philipper 4.' },
+    ],
+  },
+  {
     version: '0.8.0',
     date: '2026-12-11',
     title: 'Erwartete Einnahmen',
