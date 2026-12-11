@@ -91,6 +91,17 @@ function loadDraft(): Draft {
 
 const STEPS = ['Spenden', 'Feste Kosten', 'Töpfe', 'Sparziele', 'Konten und Geldbeutel'] as const;
 
+/** Rows the person added but left completely empty: they don't count and are dropped on "Weiter". */
+export function withoutBlankRows(d: Draft): Draft {
+  return {
+    ...d,
+    fixed: d.fixed.filter((f) => f.name.trim() || f.amount),
+    pots: d.pots.filter((p) => p.buffer || p.name.trim() || p.plan || p.spent),
+    savings: d.savings.filter((s) => s.name.trim() || s.saved || s.rate || s.target),
+    accounts: d.accounts.filter((a, i) => i === 0 || a.name.trim() || a.balance !== null),
+  };
+}
+
 export function toInput(d: Draft, today: string): SetupInput {
   return {
     today,
@@ -126,6 +137,11 @@ export function SetupPage() {
   const month = monthOf(today);
   const [d, setD] = useState<Draft>(loadDraft);
   const [busy, setBusy] = useState(false);
+  // Counts presses on "Weiter" while something is missing; then the missing fields are marked.
+  const [tries, setTries] = useState(0);
+  // The row just added gets the cursor in its name field.
+  const [added, setAdded] = useState('');
+  const missing = tries > 0;
 
   useEffect(() => {
     try {
@@ -137,6 +153,9 @@ export function SetupPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [d.step]);
+  useEffect(() => {
+    if (tries > 0) document.querySelector<HTMLElement>('main [aria-invalid="true"]')?.focus();
+  }, [tries]);
 
   if (store.household.settings.setupDone) {
     return (
@@ -152,20 +171,31 @@ export function SetupPage() {
   }
 
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
-  const go = (step: number) => set({ step });
+  const go = (step: number) => {
+    setTries(0);
+    set({ step });
+  };
+  const showMissing = () => setTries((t) => t + 1);
   const mName = monthName(month);
+  // Validity is judged without the empty rows; they disappear when "Weiter" is pressed.
+  const c = withoutBlankRows(d);
+  const tryNext = (ok: boolean) => {
+    setD((x) => withoutBlankRows(x));
+    if (ok) go(d.step + 1);
+    else showMissing();
+  };
 
-  const fixedOk = d.fixed.every((f) => f.name.trim() && f.amount !== null && f.amount > 0);
-  const potsOk = d.pots.length > 0 && d.pots.every((p) => p.name.trim() && (p.plan ?? 0) >= 0 && (p.spent ?? 0) >= 0);
-  const savingsOk = d.savings.every((s) => s.name.trim());
-  const accountNames = d.accounts.map((a) => a.name.trim().toLowerCase());
-  const accountsOk = d.accounts.every((a) => a.balance !== null && a.name.trim()) && new Set(accountNames).size === accountNames.length;
-  const preview = previewSetup(toInput(d, today));
+  const fixedOk = c.fixed.every((f) => f.name.trim() && f.amount !== null && f.amount > 0);
+  const potsOk = c.pots.length > 0 && c.pots.every((p) => p.name.trim() && (p.plan ?? 0) >= 0 && (p.spent ?? 0) >= 0);
+  const savingsOk = c.savings.every((s) => s.name.trim());
+  const accountNames = c.accounts.map((a) => a.name.trim().toLowerCase());
+  const accountsOk = c.accounts.every((a) => a.balance !== null && a.name.trim()) && new Set(accountNames).size === accountNames.length;
+  const preview = previewSetup(toInput(c, today));
 
   const finish = async () => {
     setBusy(true);
     try {
-      const h = setupHousehold(toInput(d, today), nowIso());
+      const h = setupHousehold(toInput(c, today), nowIso());
       await store.replace(h);
       try {
         localStorage.removeItem(KEY);
@@ -186,7 +216,7 @@ export function SetupPage() {
           Zurück
         </button>
       )}
-      <button type="button" className="btn primary" disabled={!canGo} onClick={() => go(d.step + 1)}>
+      <button type="button" className="btn primary" onClick={() => tryNext(canGo)}>
         {next}
       </button>
     </div>
@@ -252,15 +282,25 @@ export function SetupPage() {
               return (
                 <section key={f.key} className="setup-block" aria-label={f.name || `Feste Ausgabe ${i + 1}`}>
                   <div className="setup-block-head">
-                    <input className="input" aria-label="Name" placeholder="Name, z. B. Miete" value={f.name} onChange={(e) => upd({ name: e.target.value })} />
+                    <input
+                      className="input"
+                      aria-label="Name"
+                      placeholder="Name, z. B. Miete"
+                      autoFocus={f.key === added}
+                      value={f.name}
+                      aria-invalid={(missing && !f.name.trim()) || undefined}
+                      onChange={(e) => upd({ name: e.target.value })}
+                    />
                     <button type="button" className="icon-btn" aria-label="Entfernen" onClick={() => set({ fixed: d.fixed.filter((x) => x.key !== f.key) })}>
                       <Icon name="trash" plain />
                     </button>
                   </div>
+                  {missing && !f.name.trim() && <p className="field-error">Hier fehlt noch der Name.</p>}
                   <div className="two-col">
-                    <AmountField label="Betrag" cents={f.amount} onCents={(amount) => upd({ amount })} />
+                    <AmountField label="Betrag" cents={f.amount} onCents={(amount) => upd({ amount })} missing={missing && !(f.amount && f.amount > 0)} />
                     <DaySelect id={`day-${f.key}`} value={f.day} onChange={(day) => upd({ day })} />
                   </div>
+                  {missing && !(f.amount && f.amount > 0) && <p className="field-error">Hier fehlt noch der Betrag.</p>}
                   <div className="field">
                     <Seg
                       label="Rhythmus"
@@ -285,11 +325,17 @@ export function SetupPage() {
             <button
               type="button"
               className="btn wide"
-              onClick={() => set({ fixed: [...d.fixed, { key: key(), name: '', amount: null, day: 1, rhythm: 'monthly', month: 1, paid: false }] })}
+              onClick={() => {
+                const k = key();
+                setAdded(k);
+                set({ fixed: [...d.fixed, { key: k, name: '', amount: null, day: 1, rhythm: 'monthly', month: 1, paid: false }] });
+              }}
             >
               <Icon name="plus" plain /> Feste Ausgabe hinzufügen
             </button>
-            {!fixedOk && <p className="field-hint">Jede feste Ausgabe braucht einen Namen und einen Betrag.</p>}
+            {!fixedOk && (
+              <p className="field-hint">Jede feste Ausgabe braucht einen Namen und einen Betrag. Leere Zeilen fallen beim Weitergehen weg.</p>
+            )}
             {nav(fixedOk)}
           </>
         )}
@@ -304,13 +350,20 @@ export function SetupPage() {
               return (
                 <section key={p.key} className="setup-block" aria-label={p.name || 'Topf'}>
                   <div className="setup-block-head">
-                    <input className="input" aria-label="Name des Topfs" value={p.name} onChange={(e) => upd({ name: e.target.value })} />
+                    <input
+                      className="input"
+                      aria-label="Name des Topfs"
+                      value={p.name}
+                      aria-invalid={(missing && !p.name.trim()) || undefined}
+                      onChange={(e) => upd({ name: e.target.value })}
+                    />
                     {!p.buffer && (
                       <button type="button" className="icon-btn" aria-label="Entfernen" onClick={() => set({ pots: d.pots.filter((x) => x.key !== p.key) })}>
                         <Icon name="trash" plain />
                       </button>
                     )}
                   </div>
+                  {missing && !p.name.trim() && <p className="field-error">Hier fehlt noch der Name.</p>}
                   <div className="two-col">
                     <AmountField label="Plan im Monat" cents={p.plan} onCents={(plan) => upd({ plan })} />
                     <AmountField label={`Schon ausgegeben`} cents={p.spent} onCents={(spent) => upd({ spent })} />
@@ -335,11 +388,18 @@ export function SetupPage() {
                 <section key={s.key} className="setup-block" aria-label={s.name || 'Sparziel'}>
                   <div className="setup-block-head">
                     <Icon name={s.kind === 'goal' ? 'goal' : 'reserve'} />
-                    <input className="input" aria-label="Name" value={s.name} onChange={(e) => upd({ name: e.target.value })} />
+                    <input
+                      className="input"
+                      aria-label="Name"
+                      value={s.name}
+                      aria-invalid={(missing && !s.name.trim()) || undefined}
+                      onChange={(e) => upd({ name: e.target.value })}
+                    />
                     <button type="button" className="icon-btn" aria-label="Entfernen" onClick={() => set({ savings: d.savings.filter((x) => x.key !== s.key) })}>
                       <Icon name="trash" plain />
                     </button>
                   </div>
+                  {missing && !s.name.trim() && <p className="field-error">Hier fehlt noch der Name.</p>}
                   <div className="two-col">
                     <AmountField label="Schon zurückgelegt" cents={s.saved} onCents={(saved) => upd({ saved })} />
                     <AmountField label="Rate im Monat" cents={s.rate} onCents={(rate) => upd({ rate })} />
@@ -381,11 +441,19 @@ export function SetupPage() {
             <p className="hint">So, wie es heute ist: der Stand auf dem Konto und was im Geldbeutel liegt. Hast du mehrere Girokonten, leg jedes an.</p>
             {d.accounts.map((a, i) => {
               const upd = (patch: Partial<AccountRow>) => set({ accounts: d.accounts.map((x) => (x.key === a.key ? { ...x, ...patch } : x)) });
+              const lower = a.name.trim().toLowerCase();
+              const nameProblem = !lower ? 'Hier fehlt noch der Name.' : d.accounts.findIndex((x) => x.name.trim().toLowerCase() === lower) !== i ? 'Diesen Namen hat schon ein anderes Konto.' : '';
               return (
                 <section key={a.key} className="setup-block" aria-label={a.name || 'Konto'}>
                   {d.accounts.length > 1 && (
                     <div className="setup-block-head">
-                      <input className="input" aria-label="Name des Kontos" value={a.name} onChange={(e) => upd({ name: e.target.value })} />
+                      <input
+                        className="input"
+                        aria-label="Name des Kontos"
+                        value={a.name}
+                        aria-invalid={(missing && !!nameProblem) || undefined}
+                        onChange={(e) => upd({ name: e.target.value })}
+                      />
                       {i > 0 && (
                         <button type="button" className="icon-btn" aria-label="Entfernen" onClick={() => set({ accounts: d.accounts.filter((x) => x.key !== a.key) })}>
                           <Icon name="trash" plain />
@@ -393,7 +461,15 @@ export function SetupPage() {
                       )}
                     </div>
                   )}
-                  <AmountField label="Kontostand" cents={a.balance} onCents={(balance) => upd({ balance })} allowNegative />
+                  {missing && nameProblem && <p className="field-error">{nameProblem}</p>}
+                  <AmountField
+                    label="Kontostand"
+                    cents={a.balance}
+                    onCents={(balance) => upd({ balance })}
+                    allowNegative
+                    missing={missing && a.balance === null}
+                    hint={missing && a.balance === null ? 'Hier fehlt noch der Kontostand. Ist das Konto leer, schreib 0.' : undefined}
+                  />
                   {i === 0 && d.accounts.length > 1 && <p className="field-hint">Das erste ist das Hauptkonto: Von ihm gehen Spende und feste Kosten ab. Das lässt sich später ändern.</p>}
                 </section>
               );
@@ -402,7 +478,13 @@ export function SetupPage() {
               <Icon name="plus" plain /> Weiteres Konto hinzufügen
             </button>
             <section className="card">
-              <AmountField label="Im Geldbeutel" cents={d.cash} onCents={(cash) => set({ cash })} />
+              <AmountField
+                label="Im Geldbeutel"
+                cents={d.cash}
+                onCents={(cash) => set({ cash })}
+                missing={missing && d.cash === null}
+                hint={missing && d.cash === null ? 'Hier fehlt noch, was im Geldbeutel liegt. Ist er leer, schreib 0.' : undefined}
+              />
             </section>
             <section className="card" aria-label="Zusammenfassung">
               <div className="kv">
@@ -441,7 +523,16 @@ export function SetupPage() {
               <button type="button" className="btn" onClick={() => go(4)}>
                 Zurück
               </button>
-              <button type="button" className="btn primary" disabled={busy || !accountsOk || d.cash === null || (d.cash ?? 0) < 0} onClick={() => void finish()}>
+              <button
+                type="button"
+                className="btn primary"
+                disabled={busy}
+                onClick={() => {
+                  if (accountsOk && d.cash !== null && d.cash >= 0) return void finish();
+                  setD((x) => withoutBlankRows(x));
+                  showMissing();
+                }}
+              >
                 Einrichtung abschließen
               </button>
             </div>
