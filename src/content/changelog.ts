@@ -19,6 +19,7 @@ export const CHANGELOG: readonly Release[] = [
     changes: [
       { area: 'Einrichtung', text: 'Felder, die nebeneinanderstehen, wie „Betrag“ und „Tag im Monat“, stehen wieder auf einer Höhe.' },
       { area: 'Einrichtung', text: '„Weiter“ lässt sich immer tippen. Fehlt noch etwas, bleibt die Einrichtung stehen, das Feld wird umrandet und darunter steht, was fehlt, zum Beispiel „Hier fehlt noch der Name.“' },
+      { area: 'Einrichtung', text: 'Eine Zeile, die du hinzugefügt und leer gelassen hast, hält die Einrichtung nicht mehr auf: Sie fällt beim Weitergehen weg. Das gilt für feste Ausgaben, Töpfe, Sparziele und weitere Konten.' },
     ],
   },
   {

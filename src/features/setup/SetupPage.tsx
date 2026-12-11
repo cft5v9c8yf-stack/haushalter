@@ -91,6 +91,17 @@ function loadDraft(): Draft {
 
 const STEPS = ['Spenden', 'Feste Kosten', 'Töpfe', 'Sparziele', 'Konten und Geldbeutel'] as const;
 
+/** Rows the person added but left completely empty: they don't count and are dropped on "Weiter". */
+export function withoutBlankRows(d: Draft): Draft {
+  return {
+    ...d,
+    fixed: d.fixed.filter((f) => f.name.trim() || f.amount),
+    pots: d.pots.filter((p) => p.buffer || p.name.trim() || p.plan || p.spent),
+    savings: d.savings.filter((s) => s.name.trim() || s.saved || s.rate || s.target),
+    accounts: d.accounts.filter((a, i) => i === 0 || a.name.trim() || a.balance !== null),
+  };
+}
+
 export function toInput(d: Draft, today: string): SetupInput {
   return {
     today,
@@ -128,6 +139,8 @@ export function SetupPage() {
   const [busy, setBusy] = useState(false);
   // Counts presses on "Weiter" while something is missing; then the missing fields are marked.
   const [tries, setTries] = useState(0);
+  // The row just added gets the cursor in its name field.
+  const [added, setAdded] = useState('');
   const missing = tries > 0;
 
   useEffect(() => {
@@ -164,18 +177,25 @@ export function SetupPage() {
   };
   const showMissing = () => setTries((t) => t + 1);
   const mName = monthName(month);
+  // Validity is judged without the empty rows; they disappear when "Weiter" is pressed.
+  const c = withoutBlankRows(d);
+  const tryNext = (ok: boolean) => {
+    setD((x) => withoutBlankRows(x));
+    if (ok) go(d.step + 1);
+    else showMissing();
+  };
 
-  const fixedOk = d.fixed.every((f) => f.name.trim() && f.amount !== null && f.amount > 0);
-  const potsOk = d.pots.length > 0 && d.pots.every((p) => p.name.trim() && (p.plan ?? 0) >= 0 && (p.spent ?? 0) >= 0);
-  const savingsOk = d.savings.every((s) => s.name.trim());
-  const accountNames = d.accounts.map((a) => a.name.trim().toLowerCase());
-  const accountsOk = d.accounts.every((a) => a.balance !== null && a.name.trim()) && new Set(accountNames).size === accountNames.length;
-  const preview = previewSetup(toInput(d, today));
+  const fixedOk = c.fixed.every((f) => f.name.trim() && f.amount !== null && f.amount > 0);
+  const potsOk = c.pots.length > 0 && c.pots.every((p) => p.name.trim() && (p.plan ?? 0) >= 0 && (p.spent ?? 0) >= 0);
+  const savingsOk = c.savings.every((s) => s.name.trim());
+  const accountNames = c.accounts.map((a) => a.name.trim().toLowerCase());
+  const accountsOk = c.accounts.every((a) => a.balance !== null && a.name.trim()) && new Set(accountNames).size === accountNames.length;
+  const preview = previewSetup(toInput(c, today));
 
   const finish = async () => {
     setBusy(true);
     try {
-      const h = setupHousehold(toInput(d, today), nowIso());
+      const h = setupHousehold(toInput(c, today), nowIso());
       await store.replace(h);
       try {
         localStorage.removeItem(KEY);
@@ -196,7 +216,7 @@ export function SetupPage() {
           Zurück
         </button>
       )}
-      <button type="button" className="btn primary" onClick={() => (canGo ? go(d.step + 1) : showMissing())}>
+      <button type="button" className="btn primary" onClick={() => tryNext(canGo)}>
         {next}
       </button>
     </div>
@@ -266,6 +286,7 @@ export function SetupPage() {
                       className="input"
                       aria-label="Name"
                       placeholder="Name, z. B. Miete"
+                      autoFocus={f.key === added}
                       value={f.name}
                       aria-invalid={(missing && !f.name.trim()) || undefined}
                       onChange={(e) => upd({ name: e.target.value })}
@@ -304,12 +325,16 @@ export function SetupPage() {
             <button
               type="button"
               className="btn wide"
-              onClick={() => set({ fixed: [...d.fixed, { key: key(), name: '', amount: null, day: 1, rhythm: 'monthly', month: 1, paid: false }] })}
+              onClick={() => {
+                const k = key();
+                setAdded(k);
+                set({ fixed: [...d.fixed, { key: k, name: '', amount: null, day: 1, rhythm: 'monthly', month: 1, paid: false }] });
+              }}
             >
               <Icon name="plus" plain /> Feste Ausgabe hinzufügen
             </button>
             {!fixedOk && (
-              <p className="field-hint">Jede feste Ausgabe braucht einen Namen und einen Betrag. Eine leere Zeile kannst du mit dem Papierkorb entfernen.</p>
+              <p className="field-hint">Jede feste Ausgabe braucht einen Namen und einen Betrag. Leere Zeilen fallen beim Weitergehen weg.</p>
             )}
             {nav(fixedOk)}
           </>
@@ -417,7 +442,7 @@ export function SetupPage() {
             {d.accounts.map((a, i) => {
               const upd = (patch: Partial<AccountRow>) => set({ accounts: d.accounts.map((x) => (x.key === a.key ? { ...x, ...patch } : x)) });
               const lower = a.name.trim().toLowerCase();
-              const nameProblem = !lower ? 'Hier fehlt noch der Name.' : accountNames.indexOf(lower) !== i ? 'Diesen Namen hat schon ein anderes Konto.' : '';
+              const nameProblem = !lower ? 'Hier fehlt noch der Name.' : d.accounts.findIndex((x) => x.name.trim().toLowerCase() === lower) !== i ? 'Diesen Namen hat schon ein anderes Konto.' : '';
               return (
                 <section key={a.key} className="setup-block" aria-label={a.name || 'Konto'}>
                   {d.accounts.length > 1 && (
@@ -502,7 +527,11 @@ export function SetupPage() {
                 type="button"
                 className="btn primary"
                 disabled={busy}
-                onClick={() => (accountsOk && d.cash !== null && d.cash >= 0 ? void finish() : showMissing())}
+                onClick={() => {
+                  if (accountsOk && d.cash !== null && d.cash >= 0) return void finish();
+                  setD((x) => withoutBlankRows(x));
+                  showMissing();
+                }}
               >
                 Einrichtung abschließen
               </button>

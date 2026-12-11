@@ -45,4 +45,16 @@ describe('Einrichtung', () => {
     expect(await screen.findByText('Einrichtung · Schritt 3 von 5')).toBeTruthy();
     expect(screen.queryByText('Hier fehlt noch der Name.')).toBeNull();
   });
+
+  it('drops a row that was added and left empty', async () => {
+    await renderPage(emptyHousehold('2026-12-11T10:00:00'), '/einrichtung', routes);
+    await screen.findByText('Einrichtung · Schritt 2 von 5');
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Miete' } });
+    fireEvent.click(screen.getByRole('button', { name: /Feste Ausgabe hinzufügen/ }));
+    expect(screen.getAllByLabelText('Name')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(await screen.findByText('Einrichtung · Schritt 3 von 5')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(await screen.findAllByLabelText('Name')).toHaveLength(1);
+  });
 });
