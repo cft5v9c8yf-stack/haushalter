@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.10.2',
+    date: '2026-12-11',
+    title: 'Das Zeichen für „Heute“',
+    changes: [
+      { area: 'Heute', text: 'Das Zeichen für „Heute“ unten in der Leiste zeigt jetzt dasselbe wie das App-Symbol: das Haus vor der aufgehenden Sonne.' },
+    ],
+  },
+  {
     version: '0.10.1',
     date: '2026-12-11',
     title: 'Felder in einer Höhe',
