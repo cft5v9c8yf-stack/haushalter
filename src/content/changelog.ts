@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.4.2',
+    date: '2026-12-11',
+    title: 'Topf über dem Plan',
+    changes: [
+      { area: 'Töpfe', text: 'Ein Topf über dem Plan zeigt jetzt auch die Summe: „160 € ausgegeben von 150 €“, darunter „10 € über dem Plan“.' },
+    ],
+  },
+  {
     version: '0.4.1',
     date: '2026-12-10',
     title: 'Sicherung beim ersten Start',
