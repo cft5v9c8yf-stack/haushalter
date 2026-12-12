@@ -4,7 +4,7 @@
  * A rule that would be broken throws a RuleError with a sentence for the user.
  */
 import type { IsoDate } from './dates';
-import { accountById, activeAccounts, balances, byOrder, expectedStatus, fixedAccountId, fixedStatus, freeMoney, mainAccount, openMonth, potById, savingsBalance } from './ledger';
+import { accountById, activeAccounts, balances, byOrder, expectedStatus, fixedAccountId, fixedStatus, freeMoney, mainAccount, openMonth, potById, potRest, savingsBalance } from './ledger';
 import { newId, type Account, type Loan, type Booking, type BookingKind, type FixedCost, type Household, type Month, type Pot, type PotKind, type Rhythm, type Till } from './model';
 import { assertCents, sum, type Cents } from './money';
 import { knownTags, normalizeTags } from './tags';
@@ -270,7 +270,19 @@ export function putAside(
   if (!pot || pot.kind !== 'monthly') throw new RuleError('Wähle, woher das Geld kommt.');
   const plan = month.plans[pot.id] ?? 0;
   if (input.amount > plan) throw new RuleError(`Im Plan von ${pot.name} steht weniger als dieser Betrag.`);
-  const move = { id: newId(), potId: target.id, month: month.id, date: input.date, amount: input.amount, source: 'rate' as const, note: note ?? `Aus ${pot.name}`, createdAt: now };
+  // Only what is still in the pot can be put aside, never what is already spent.
+  if (input.amount > potRest(h, month, pot.id)) throw new RuleError(`In ${pot.name} ist nicht mehr so viel da.`);
+  const move = {
+    id: newId(),
+    potId: target.id,
+    month: month.id,
+    date: input.date,
+    amount: input.amount,
+    source: 'rate' as const,
+    note: note ?? `Aus ${pot.name}`,
+    fromPotId: pot.id,
+    createdAt: now,
+  };
   const changed = { ...month, plans: { ...month.plans, [pot.id]: plan - input.amount }, rates: { ...month.rates, [target.id]: (month.rates[target.id] ?? 0) + input.amount } };
   return { ...replaceMonth(h, changed), savings: [...h.savings, move] };
 }

@@ -3,7 +3,7 @@
  * then plan the next one in the fixed order — first give, then fixed costs,
  * then the pots, then put aside — and release it when nothing is left free.
  */
-import { addMonths, dayInMonth, firstDay, monthDiff, type IsoDate, type MonthId } from './dates';
+import { addDays, addMonths, dayInMonth, firstDay, formatDayMonth, lastDay, monthDiff, type IsoDate, type MonthId } from './dates';
 import {
   activeAccounts,
   averages,
@@ -58,6 +58,8 @@ export interface ClosePreview {
   nextAvailable: Cents;
   /** Reasons the month cannot be closed yet. */
   blockers: string[];
+  /** Before `closeFrom`: the first blocker says from when the month can be closed. */
+  tooEarly: boolean;
 }
 
 /** Actual − app, per account and for the wallet. */
@@ -116,6 +118,14 @@ export function reconcile(h: Household, actual: Balances, date: IsoDate, now: st
   return adjustments.length ? { ...h, bookings: [...h.bookings, ...adjustments] } : h;
 }
 
+/** Days at the end of a month in which it can be closed, so the next one can be planned after the salary (0.15.4). */
+export const CLOSE_DAYS = 5;
+
+/** The first day a month can be closed: the 27th of a month with 31 days. */
+export function closeFrom(month: MonthId): IsoDate {
+  return addDays(lastDay(month), -(CLOSE_DAYS - 1));
+}
+
 /** What closing the open month with these choices would give, without changing anything. */
 export function previewClose(h: Household, input: CloseInput, now = ''): ClosePreview {
   const month = openMonth(h);
@@ -138,6 +148,9 @@ export function previewClose(h: Household, input: CloseInput, now = ''): ClosePr
     else carry[pot.id] = rest;
   }
   const blockers: string[] = [];
+  const opens = closeFrom(month.id);
+  const tooEarly = input.date < opens;
+  if (tooEarly) blockers.push(`Abschließen kannst du ab dem ${formatDayMonth(opens)}.`);
   const openFixed = openFixedTotal(h, month);
   if (openFixed > 0) blockers.push('Bestätige zuerst die offenen festen Kosten oder nimm sie aus diesem Monat heraus.');
   if (openGiving(h, month) > 0) blockers.push('Die Spende dieses Monats ist noch nicht eingetragen.');
@@ -157,6 +170,7 @@ export function previewClose(h: Household, input: CloseInput, now = ''): ClosePr
     covered,
     nextAvailable: freeMoney(adjusted, month) + sum(Object.values(covered)),
     blockers,
+    tooEarly,
   };
 }
 
@@ -256,15 +270,32 @@ export function neededRate(h: Household, pot: Pot, from: MonthId): Cents | undef
   return Math.ceil(open / monthsUntil(from, pot.targetMonth) / 100) * 100;
 }
 
+/**
+ * Plans and rates of a month as they were released: what was put aside during
+ * the month out of a pot's plan (`fromPotId`, 0.15.4) is given back to that
+ * plan and taken off the rate, because it was meant once, not for good.
+ */
+export function releasedPlan(h: Household, month: Month): { plans: Record<string, Cents>; rates: Record<string, Cents> } {
+  const plans = { ...month.plans };
+  const rates = { ...month.rates };
+  for (const s of h.savings) {
+    if (s.month !== month.id || !s.fromPotId) continue;
+    plans[s.fromPotId] = (plans[s.fromPotId] ?? 0) + s.amount;
+    rates[s.potId] = Math.max(0, (rates[s.potId] ?? 0) - s.amount);
+  }
+  return { plans, rates };
+}
+
 /** A first plan for the next month: the giving, plans and rates of the last month, the fixed costs due. */
 export function draftPlan(h: Household): PlanInput | undefined {
   const next = nextToPlan(h);
   if (!next) return undefined;
   const last = lastClosedMonth(h)!;
+  const released = releasedPlan(h, last);
   const plans: Record<string, Cents> = {};
-  for (const pot of monthlyPots(h)) plans[pot.id] = last.plans[pot.id] ?? 0;
+  for (const pot of monthlyPots(h)) plans[pot.id] = released.plans[pot.id] ?? 0;
   const rates: Record<string, Cents> = {};
-  for (const pot of savingsPots(h)) rates[pot.id] = last.rates[pot.id] ?? 0;
+  for (const pot of savingsPots(h)) rates[pot.id] = released.rates[pot.id] ?? 0;
   // The recipients of last month, if the giving was split.
   const given = givingBookings(h, last.id);
   const givingTo = given.length > 0 && given.every((b) => b.note) ? given.map((b) => ({ name: b.note!, amount: b.amount })) : undefined;

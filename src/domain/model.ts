@@ -198,6 +198,12 @@ export interface SavingsMove {
   /** start: saved before the app; rate: from the month's plan; leftover: a rest at the close; free: from money not yet distributed. */
   source: SavingsSource;
   note?: string;
+  /**
+   * Put aside during the month out of a running pot's plan (0.15.4): that plan
+   * was made smaller and the rate larger for this month only; the next plan
+   * starts from the plan and rate as released.
+   */
+  fromPotId?: string;
   createdAt: string;
 }
 

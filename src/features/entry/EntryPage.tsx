@@ -449,7 +449,13 @@ export function EntryPage() {
               </label>
             )}
           </div>
-          {date.slice(0, 7) !== month.id && isValidIsoDate(date) && <p className="field-hint">Der Eintrag zählt zum {monthName(month.id)}, dem Monat, der gerade läuft.</p>}
+          {date.slice(0, 7) !== month.id && isValidIsoDate(date) && (
+            <p className="field-hint">
+              {date.slice(0, 7) < month.id
+                ? `Der Eintrag zählt zum ${monthName(month.id)}; der ${monthName(date.slice(0, 7))} ist schon abgeschlossen.`
+                : `Der Eintrag zählt zum ${monthName(month.id)}, dem Monat, der gerade läuft.`}
+            </p>
+          )}
 
           {(potHint || effect) && (
             <p className="field-hint entry-hint">

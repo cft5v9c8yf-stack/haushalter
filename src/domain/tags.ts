@@ -48,10 +48,19 @@ export interface TagUse {
 }
 
 /** Every tag in use, the most used first (then by name). */
+/** What the setup books as spent before it, in one entry per pot on the day of the setup. */
+export const SETUP_NOTE = 'Bis zur Einrichtung';
+
+/** An entry the setup made for what went out before it (its note became a tag in 0.12.0). */
+export function isSetupBooking(b: Booking): boolean {
+  return b.note === SETUP_NOTE || (b.tags?.length === 1 && b.tags[0] === SETUP_NOTE);
+}
+
 export function tagUses(h: Household, potId?: string): TagUse[] {
   const map = new Map<string, TagUse>();
   for (const b of h.bookings) {
-    if (!b.tags || (potId && b.potId !== potId)) continue;
+    // The setup's own word is no tag anybody chose (0.15.4).
+    if (!b.tags || (potId && b.potId !== potId) || isSetupBooking(b)) continue;
     for (const t of b.tags) {
       const u = map.get(key(t));
       if (u) u.count += 1;

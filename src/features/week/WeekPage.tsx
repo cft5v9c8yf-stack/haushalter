@@ -6,7 +6,7 @@ import { addDays, daysLeftInMonth, formatDayMonth, isoWeek, isValidIsoDate, mont
 import { accountLabel, activeAccounts, bufferPot, newestFirst, openMonth, perWeek, potOutflow, potRest, potsOfMonth } from '../../domain/ledger';
 import type { Booking, Household } from '../../domain/model';
 import { formatEuro, formatEuroShort } from '../../domain/money';
-import { bookingLabel } from '../../domain/tags';
+import { bookingLabel, isSetupBooking } from '../../domain/tags';
 import { Verse } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
@@ -91,7 +91,8 @@ export function WeekPage() {
   const isThisWeek = start === weekRange(today).start;
   const month = openMonth(h);
   const buffer = bufferPot(h);
-  const items = h.bookings.filter((b) => b.date >= start && b.date <= end).sort(newestFirst);
+  // What the setup booked as spent before it belongs to the whole month, not to the week of the setup (0.15.4).
+  const items = h.bookings.filter((b) => b.date >= start && b.date <= end && !isSetupBooking(b)).sort(newestFirst);
   const spent = items.filter((b) => b.potId && !b.adjustment).reduce((a, b) => a + potOutflow(b), 0);
   const inMonth = month && monthOf(today) === month.id;
   const rows = month ? potsOfMonth(h, month).filter((p) => !p.buffer && !p.archived) : [];
@@ -130,7 +131,9 @@ export function WeekPage() {
             <p className="footnote">
               {inMonth
                 ? `Noch ${days} ${days === 1 ? 'Tag' : 'Tage'} bis zum Abschluss.`
-                : `Der ${monthName(month.id)} ist zu Ende; schließe ihn unter „Monat“ ab.`}
+                : today < month.id
+                  ? `Der ${monthName(month.id)} beginnt am 1. ${monthName(month.id)}.`
+                  : `Der ${monthName(month.id)} ist zu Ende; schließe ihn unter „Monat“ ab.`}
               {buffer && month && ` ${buffer.name} bleibt Reserve: ${formatEuroShort(Math.max(0, potRest(h, month, buffer.id)))}.`}
             </p>
           </section>

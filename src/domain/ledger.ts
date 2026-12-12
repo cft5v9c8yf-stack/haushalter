@@ -347,6 +347,8 @@ export function checksum(h: Household): Checksum {
 export function perWeek(rest: Cents, today: IsoDate): Cents {
   if (rest <= 0) return 0;
   const days = daysLeftInMonth(today);
+  // In the last week of the month the whole rest is for this week, never more (0.15.4).
+  if (days <= 7) return rest;
   return Math.round((rest / days) * 7 / 100) * 100;
 }
 

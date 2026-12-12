@@ -8,7 +8,7 @@ import { RuleError, setExpectedDropped } from '../../domain/actions';
 import { addMonths, formatDayMonth, lastDay, monthLong, monthName, type IsoDate } from '../../domain/dates';
 import { bufferPot, expectedStatus, lastClosedMonth, openMonth, savingsPots } from '../../domain/ledger';
 import { formatEuro, sum, type Cents } from '../../domain/money';
-import { closeMonth, nextToPlan, previewClose, type ClosePreview, type LeftoverChoice } from '../../domain/monthFlow';
+import { closeFrom, closeMonth, nextToPlan, previewClose, type ClosePreview, type LeftoverChoice } from '../../domain/monthFlow';
 import { AmountField, Note, Seg } from '../../ui/bits';
 import { PageHead } from '../../ui/PageHeader';
 import { rowDifference, tillRows, toBalances, typedFromApp, type Typed } from './tills';
@@ -71,6 +71,8 @@ export function MonthPage() {
   const next = addMonths(month.id, 1);
   const expected = expectedStatus(h, month);
   const running = today < lastDay(month.id);
+  const opens = closeFrom(month.id);
+  const blockers = preview ? [...new Set(preview.tooEarly ? preview.blockers.slice(1) : preview.blockers)] : [];
   const buffer = bufferPot(h);
   const covered = preview ? sum(Object.values(preview.covered)) : 0;
 
@@ -89,8 +91,9 @@ export function MonthPage() {
       <PageHead title={`${monthName(month.id)} abschließen`} line={monthLong(month.id)} />
       {running && (
         <p className="hint">
-          Der {monthName(month.id)} läuft bis zum {formatDayMonth(lastDay(month.id))}. Schließ ihn ab, wenn die letzten Einträge drin sind und{' '}
-          {rows.length > 2 ? 'die Kontoauszüge da sind' : 'der Kontoauszug da ist'}.
+          Der {monthName(month.id)} läuft bis zum {formatDayMonth(lastDay(month.id))}.{' '}
+          {today < opens ? `Abschließen kannst du ab dem ${formatDayMonth(opens)}, ` : 'Schließ ihn ab, '}
+          wenn die letzten Einträge drin sind und {rows.length > 2 ? 'die Kontoauszüge da sind' : 'der Kontoauszug da ist'}.
         </p>
       )}
 
@@ -264,9 +267,9 @@ export function MonthPage() {
         </section>
       )}
 
-      {preview && preview.blockers.length > 0 && (
+      {blockers.length > 0 && (
         <Note>
-          {[...new Set(preview.blockers)].map((b) => (
+          {blockers.map((b) => (
             <p key={b} style={{ margin: 0 }}>
               {b}
             </p>

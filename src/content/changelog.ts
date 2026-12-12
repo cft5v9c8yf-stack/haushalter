@@ -13,6 +13,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.4',
+    date: '2026-12-12',
+    title: 'Fehler aus dem Durchgang behoben',
+    changes: [
+      { area: 'Eintragen', text: 'Wer bei „Wofür“ etwas tippt und gleich auf „Eintragen“ tippt, trifft den Knopf jetzt beim ersten Mal; vorher schob sich eine Zeile mit Vorschlägen dazwischen.' },
+      { area: 'Töpfe', text: 'Zurücklegen aus einem Topf nimmt nur, was dort noch da ist, und gilt nur für diesen Monat. Beim nächsten Planen stehen wieder der alte Plan und die alte Rate vor.' },
+      { area: 'Heute', text: '„Noch nicht verteilt“ öffnet jetzt ein Fenster, in dem du das Geld gleich für ein Sparziel oder die Rücklage zurücklegst.' },
+      { area: 'Monat', text: 'Abschließen geht in den letzten fünf Tagen des Monats, beim Dezember ab dem 27. Ist der Januar dann schon geplant, sagen „Heute“ und „Woche“, dass er erst am 1. Januar beginnt.' },
+      { area: 'Woche', text: 'In der letzten Woche des Monats steht bei „Pro Woche“ nie mehr als noch im Topf ist. Was du bei der Einrichtung als schon ausgegeben eingetragen hast, zählt nicht mehr in die Woche der Einrichtung und wird nicht als Tag vorgeschlagen.' },
+    ],
+  },
+  {
     version: '0.15.3',
     date: '2026-12-12',
     title: 'Bargeld',

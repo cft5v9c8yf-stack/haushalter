@@ -7,7 +7,9 @@ import { Icon } from './Icons';
  * the next. Enter or a comma takes what is typed; the suggestions beneath are
  * tags used before, on a line of their own (the row around them wraps).
  * Whatever is still typed counts as a tag when the entry is saved (the page
- * adds `text` to the tags).
+ * adds `text` to the tags). Leaving the field changes nothing on purpose: a
+ * label or a row of suggestions appearing then would push the save button
+ * away from under the finger, and the first tap would miss it (0.15.4).
  */
 export function TagField({
   id,
@@ -75,7 +77,6 @@ export function TagField({
             } else onText(v);
           }}
           onKeyDown={onKey}
-          onBlur={() => text.trim() && take([text])}
           autoComplete="off"
           autoCapitalize="sentences"
           enterKeyHint="done"

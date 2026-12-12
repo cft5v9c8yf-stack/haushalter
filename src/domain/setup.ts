@@ -11,6 +11,7 @@ import { RuleError, type FixedCostInput } from './actions';
 import { fixedDue } from './ledger';
 import { newId, type Account, type Booking, type FixedCost, type Household, type Month, type Pot, type SavingsMove } from './model';
 import { assertCents, sum, type Cents } from './money';
+import { SETUP_NOTE } from './tags';
 
 export interface SetupFixed extends FixedCostInput {
   /** Already debited this month. */
@@ -165,7 +166,7 @@ export function setupHousehold(input: SetupInput, now: string): Household {
         till: 'account',
         accountId: main,
         potId: potsRunning[i]!.id,
-        note: 'Bis zur Einrichtung',
+        note: SETUP_NOTE,
         createdAt: now,
       });
   });

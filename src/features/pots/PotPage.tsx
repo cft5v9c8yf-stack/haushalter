@@ -508,10 +508,12 @@ function PutAsideSheet({ pot, month, onClose }: { pot: Pot; month: Month; onClos
   const act = useAct();
   const today = useToday();
   const free = freeMoney(h, month);
-  const sources = monthlyPots(h).filter((p) => (month.plans[p.id] ?? 0) > 0);
+  // From a pot, only what is still there and not more than its plan (0.15.4).
+  const canMove = (id: string) => Math.max(0, Math.min(month.plans[id] ?? 0, potRest(h, month, id)));
+  const sources = monthlyPots(h).filter((p) => canMove(p.id) > 0);
   const [from, setFrom] = useState<string>(free > 0 ? 'free' : (sources[0]?.id ?? 'free'));
   const [amount, setAmount] = useState<Cents | null>(null);
-  const limit = from === 'free' ? free : (month.plans[from] ?? 0);
+  const limit = from === 'free' ? free : canMove(from);
   const date = monthOf(today) === month.id ? today : month.id < monthOf(today) ? `${month.id}-28` : `${month.id}-01`;
   const save = async () => {
     if (!amount) return;
@@ -532,14 +534,14 @@ function PutAsideSheet({ pot, month, onClose }: { pot: Pot; month: Month; onClos
             <option value="free">Noch nicht verteilt ({formatEuro(free)})</option>
             {sources.map((p) => (
               <option key={p.id} value={p.id}>
-                Aus dem Plan von {p.name} ({formatEuro(month.plans[p.id] ?? 0)})
+                Aus {p.name} (noch {formatEuro(canMove(p.id))})
               </option>
             ))}
           </select>
           <p className="field-hint">
             {from === 'free'
               ? 'Was eingegangen und noch nicht verteilt ist.'
-              : `Der Plan von ${potById(h, from)?.name ?? ''} wird um den Betrag kleiner.`}
+              : `Nur in diesem Monat: Der Plan von ${potById(h, from)?.name ?? ''} wird um den Betrag kleiner. Im nächsten Monat gilt wieder der alte Plan.`}
           </p>
         </div>
         <button type="submit" className="btn primary wide" style={{ marginTop: 14 }} disabled={!amount || amount <= 0 || amount > limit}>

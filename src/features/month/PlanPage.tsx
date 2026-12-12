@@ -23,6 +23,7 @@ import {
   nextToPlan,
   planAverages,
   releaseMonth,
+  releasedPlan,
   summarizePlan,
   type PlanInput,
   type PlanSummary,
@@ -487,7 +488,7 @@ function HouseStep({ h, draft, setPlan, setDraft, s, next, name }: StepProps) {
 
 function PotsStep({ h, draft, setPlan, s, next, lastName }: StepProps) {
   const plan = draft.plan;
-  const last = lastClosedMonth(h)!;
+  const lastPlans = releasedPlan(h, lastClosedMonth(h)!).plans;
   const avg = planAverages(h, next.month);
   const pots = monthlyPots(h);
   return (
@@ -496,7 +497,7 @@ function PotsStep({ h, draft, setPlan, s, next, lastName }: StepProps) {
         {pots.map((p) => {
           const carried = next.carry[p.id] ?? 0;
           const planned = plan.plans[p.id] ?? 0;
-          const before = last.plans[p.id];
+          const before = lastPlans[p.id];
           const meta = [
             before !== undefined ? `Plan ${lastName} ${formatEuroShort(before)}` : null,
             avg.months.length > 0 ? `Ø ${formatEuroShort(avg.byPot[p.id] ?? 0)}` : null,
