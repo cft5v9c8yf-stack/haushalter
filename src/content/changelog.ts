@@ -13,6 +13,12 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.13.1',
+    date: '2026-12-12',
+    title: 'Abstand beim Konto',
+    changes: [{ area: 'Kontostand', text: '„Namen speichern“ steht beim Konto nicht mehr direkt am Namensfeld, sondern mit Abstand darunter.' }],
+  },
+  {
     version: '0.13.0',
     date: '2026-12-12',
     title: 'Sparziele auf „Heute“',

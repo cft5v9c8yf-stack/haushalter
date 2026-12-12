@@ -192,7 +192,7 @@ function AccountSheet({ account, onClose }: { account?: Account; onClose: () => 
           <label htmlFor="account-name">Name</label>
           <input id="account-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </div>
-        <button type="submit" className="btn primary wide" disabled={!name.trim() || name.trim() === account.name}>
+        <button type="submit" className="btn primary wide" style={{ marginTop: 14 }} disabled={!name.trim() || name.trim() === account.name}>
           Namen speichern
         </button>
       </form>
