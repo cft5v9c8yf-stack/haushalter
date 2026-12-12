@@ -44,8 +44,13 @@ describe('Eintragen', () => {
     const { db } = await renderPage(start, '/eintragen', routes);
     const amount = await screen.findByLabelText('Betrag');
     const submit = screen.getByRole('button', { name: 'Ausgabe eintragen' }) as HTMLButtonElement;
-    expect(submit.disabled).toBe(true);
+    // Never greyed out: tapped too early, it says what is missing.
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    expect(await screen.findByText('Gib einen Betrag ein.')).toBeTruthy();
     fireEvent.change(amount, { target: { value: '23,80' } });
+    fireEvent.click(submit);
+    expect(await screen.findByText('Wähle den Topf, aus dem die Ausgabe geht.')).toBeTruthy();
     // Each pot says what is still in it.
     expect(screen.getByRole('button', { name: 'Lebensmittel' }).textContent).toMatch(/noch 288.€/);
     fireEvent.click(screen.getByRole('button', { name: 'Lebensmittel' }));

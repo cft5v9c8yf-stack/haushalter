@@ -1636,3 +1636,10 @@ textarea.input {
   padding-top: 8px;
   border-top: 1px solid var(--rule);
 }
+/* With tags and not being written in, the empty line for the next one folds away. */
+.tag-field.has-tags:not(:focus-within) input {
+  flex: 0 0 0;
+  width: 0;
+  min-height: 30px;
+  padding: 0;
+}

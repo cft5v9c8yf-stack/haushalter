@@ -112,13 +112,22 @@ export function EntryPage() {
   const inOut = kind === 'expense' || kind === 'income' || kind === 'refund';
   const toPot = kind === 'expense' || kind === 'refund';
   const tagged = toPot;
-  const valid =
-    amount !== null &&
-    amount > 0 &&
-    isValidIsoDate(date) &&
-    ((kind !== 'expense' && kind !== 'refund') || !!pot) &&
-    (inOut || !!fromAccount) &&
-    (kind !== 'transfer' || (!!toId && toId !== fromAccount));
+  // What is still missing, said where it is missing once the button was tapped (never a greyed-out button).
+  const missing: { where: 'amount' | 'pot' | 'from' | 'to' | 'date'; text: string } | null =
+    amount === null || amount <= 0
+      ? { where: 'amount', text: 'Gib einen Betrag ein.' }
+      : toPot && !pot
+        ? { where: 'pot', text: kind === 'refund' ? 'Wähle den Topf, in den die Erstattung zurückgeht.' : 'Wähle den Topf, aus dem die Ausgabe geht.' }
+        : !inOut && !fromAccount
+          ? { where: 'from', text: 'Wähle das Konto, von dem das Geld kommt.' }
+          : kind === 'transfer' && (!toId || toId === fromAccount)
+            ? { where: 'to', text: 'Wähle das Konto, auf das das Geld geht.' }
+            : !isValidIsoDate(date)
+              ? { where: 'date', text: 'Wähle einen Tag.' }
+              : null;
+  const valid = missing === null;
+  const [tried, setTried] = useState(false);
+  const shown = tried ? missing : null;
 
   const chooseKind = (k: BookingKind) => {
     setKind(k);
@@ -219,7 +228,17 @@ export function EntryPage() {
   }
 
   const submit = async () => {
-    if (!valid || busy || amount === null) return;
+    if (busy) return;
+    if (!valid || amount === null) {
+      setTried(true);
+      // To the place where something is missing.
+      window.setTimeout(() => {
+        const el = document.querySelector<HTMLElement>('.entry-form [data-missing="true"]');
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        (el?.matches('input') ? el : el?.querySelector<HTMLElement>('input, button'))?.focus({ preventScroll: true });
+      });
+      return;
+    }
     setBusy(true);
     const input: BookingInput =
       kind === 'transfer'
@@ -277,8 +296,9 @@ export function EntryPage() {
         >
           {editing && kindSeg}
 
-          <div className="entry-amount">
-            <AmountField label="Betrag" cents={amount} onCents={setAmount} big hideLabel autoFocus={!editing && amount === null} />
+          <div className="entry-amount" data-missing={shown?.where === 'amount' || undefined}>
+            <AmountField label="Betrag" cents={amount} onCents={setAmount} big hideLabel autoFocus={!editing && amount === null} missing={shown?.where === 'amount'} />
+            {shown?.where === 'amount' && <p className="field-error">{shown.text}</p>}
             {!several && inOut && mainId && (
               <Seg
                 label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'}
@@ -373,7 +393,7 @@ export function EntryPage() {
               <span className="field-label" id="pot-label">
                 {kind === 'refund' ? 'Zurück in den Topf' : 'Aus welchem Topf?'}
               </span>
-              <div className="choice-grid pot-pick" role="group" aria-labelledby="pot-label">
+              <div className="choice-grid pot-pick" role="group" aria-labelledby="pot-label" data-missing={shown?.where === 'pot' || undefined}>
                 {[...running, ...saving].map((p) => (
                   <button
                     key={p.id}
@@ -389,6 +409,7 @@ export function EntryPage() {
                   </button>
                 ))}
               </div>
+              {shown?.where === 'pot' && <p className="field-error">{shown.text}</p>}
             </div>
           )}
 
@@ -438,7 +459,12 @@ export function EntryPage() {
             </p>
           )}
 
-          <button type="submit" className="btn primary wide" disabled={!valid || busy}>
+          {shown && shown.where !== 'amount' && shown.where !== 'pot' && (
+            <p className="field-error" data-missing="true">
+              {shown.text}
+            </p>
+          )}
+          <button type="submit" className="btn primary wide" disabled={busy}>
             {submitLabel}
           </button>
           {editing && (

@@ -43,7 +43,7 @@ export function TagField({
   };
   return (
     <>
-      <div className="tag-field input" onClick={() => input.current?.focus()}>
+      <div className={`tag-field input${tags.length ? ' has-tags' : ''}`} onClick={() => input.current?.focus()}>
         {tags.map((t) => (
           <span key={t} className="tag">
             {t}
