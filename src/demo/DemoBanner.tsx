@@ -3,7 +3,7 @@ import { useStore } from '../data/StoreContext';
 import { familyDecemberClosed } from '../domain/exampleFamily';
 import { nextToPlan } from '../domain/monthFlow';
 
-/** Demo build only (the preview as one file): a line that says what this is, and a way into the planning. */
+/** The previews only (one file, or the web app under vorschau/): a line that says what this is, and a way into the planning. */
 export function DemoBanner() {
   const store = useStore();
   const navigate = useNavigate();
@@ -17,7 +17,8 @@ export function DemoBanner() {
 
   return (
     <p className="demo-banner">
-      Vorschau von Haushalter mit einer Beispielfamilie: Eltern und vier Kinder, ein Gehalt und Kindergeld, das Jahr 2026 eingetragen. Einträge bleiben nur in diesem Fenster.
+      Vorschau von Haushalter mit einer Beispielfamilie: Eltern und vier Kinder, ein Gehalt und Kindergeld, das Jahr 2026 eingetragen.{' '}
+      {__PREVIEW__ ? 'Einträge bleiben in der Vorschau, getrennt von der App.' : 'Einträge bleiben nur in diesem Fenster.'}
       {!planning && (
         <>
           {' '}
