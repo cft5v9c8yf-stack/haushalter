@@ -93,6 +93,10 @@ describe('a savings goal on Heute', () => {
     expect(tile.className).toContain('is-goal');
     expect(tile.textContent).toMatch(/gespart von 1\.500.€/);
     expect(tile.textContent).toContain('bis Juli 2027');
+    // It fills from left to right, not from below.
+    const fill = tile.querySelector('.pot-tile-fill.is-across') as HTMLElement;
+    expect(fill.style.width).toMatch(/^\d+(\.\d)?%$/);
+    expect(fill.style.height).toBe('');
     // The reserve has no target and stays off Heute.
     expect(screen.queryByRole('link', { name: /Rücklage/ })).toBeNull();
   });

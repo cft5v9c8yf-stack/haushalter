@@ -271,6 +271,12 @@ button.link-like {
   background: var(--tile-fill);
   transition: height 0.3s ease;
 }
+/* A savings goal fills from left to right. */
+.pot-tile-fill.is-across {
+  top: 0;
+  right: auto;
+  transition: width 0.3s ease;
+}
 .pot-tile-text {
   position: relative;
   min-height: 132px;

@@ -13,6 +13,12 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.13.2',
+    date: '2026-12-12',
+    title: 'Sparziel füllt sich von links',
+    changes: [{ area: 'Heute', text: 'Die Kachel eines Sparziels füllt sich jetzt von links nach rechts, so weit wie gespart ist. Die Töpfe leeren sich weiter von oben nach unten.' }],
+  },
+  {
     version: '0.13.1',
     date: '2026-12-12',
     title: 'Abstand beim Konto',

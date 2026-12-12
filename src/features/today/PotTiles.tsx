@@ -161,7 +161,13 @@ export function PotTiles({ month, pots }: { month: Month; pots: Pot[] }) {
                       onPointerCancel={cancel}
                       onKeyDown={(e) => key(e, p.id)}
                     >
-                      {level > 0 && <span className="pot-tile-fill" style={{ height: `${Math.round(level * 1000) / 10}%` }} aria-hidden="true" />}
+                      {level > 0 && (
+                        <span
+                          className={goal ? 'pot-tile-fill is-across' : 'pot-tile-fill'}
+                          style={goal ? { width: `${Math.round(level * 1000) / 10}%` } : { height: `${Math.round(level * 1000) / 10}%` }}
+                          aria-hidden="true"
+                        />
+                      )}
                       <span className="pot-tile-text">
                         <span className="pot-tile-name">{p.name}</span>
                       </span>

@@ -29,14 +29,14 @@ export function goalLevel(saved: Cents, target: Cents | undefined): number {
 }
 
 /**
- * A savings goal as a tile: what is saved fills it from below, so it fills up
- * as money is put aside. Its edge is dashed, like everything put aside.
+ * A savings goal as a tile: what is saved fills it from left to right, so it
+ * fills up as money is put aside. Its edge is dashed, like everything put aside.
  */
 export function GoalTile({ to, name, saved, target, until, span = 1 }: { to: string; name: string; saved: Cents; target?: Cents; until?: string; span?: number }) {
   const level = goalLevel(saved, target);
   return (
     <Link to={to} className="pot-tile is-goal" style={span > 1 ? { gridColumn: `span ${span}` } : undefined}>
-      {level > 0 && <span className="pot-tile-fill" style={{ height: `${Math.round(level * 1000) / 10}%` }} aria-hidden="true" />}
+      {level > 0 && <span className="pot-tile-fill is-across" style={{ width: `${Math.round(level * 1000) / 10}%` }} aria-hidden="true" />}
       <span className="pot-tile-text">
         <span className="pot-tile-name">{name}</span>
         <span>
