@@ -3,7 +3,7 @@
  * changed, untouched rows kept as they are (the store writes only what is new).
  * A rule that would be broken throws a RuleError with a sentence for the user.
  */
-import type { IsoDate } from './dates';
+import { dayOfTimestamp, formatDayMonth, type IsoDate } from './dates';
 import { accountById, activeAccounts, balances, byOrder, expectedStatus, fixedAccountId, fixedStatus, freeMoney, mainAccount, openMonth, potById, potRest, savingsBalance } from './ledger';
 import { newId, type Account, type Loan, type Booking, type BookingKind, type FixedCost, type Household, type Month, type Pot, type PotKind, type Rhythm, type Till } from './model';
 import { assertCents, sum, type Cents } from './money';
@@ -20,6 +20,21 @@ function requireOpenMonth(h: Household): Month {
   const month = openMonth(h);
   if (!month) throw new RuleError('Gerade ist kein Monat freigegeben. Plane zuerst den neuen Monat.');
   return month;
+}
+
+/**
+ * Nothing is entered before the books opened: what happened before the setup
+ * (or before an account was added) is already in the balance entered then (0.15.6).
+ */
+function requireAfterOpening(h: Household, date: IsoDate, accountIds: (string | undefined)[]): void {
+  const opened = h.settings.openedOn;
+  if (opened && date < opened)
+    throw new RuleError(`Vor dem ${formatDayMonth(opened)} trägst du nichts ein. Das steckt schon in dem Stand, den du bei der Einrichtung angegeben hast.`);
+  for (const id of accountIds) {
+    const acc = id ? accountById(h, id) : undefined;
+    if (acc?.openedOn && date < acc.openedOn)
+      throw new RuleError(`${acc.name} führst du erst seit dem ${formatDayMonth(acc.openedOn)}. Was davor war, steckt schon in seinem Anfangsstand.`);
+  }
 }
 
 function requirePositive(amount: Cents): void {
@@ -110,7 +125,9 @@ function tidy(b: Booking): Booking {
 
 export function addBooking(h: Household, input: BookingInput, now: string): Household {
   const month = requireOpenMonth(h);
-  const booking = tidy({ id: newId(), month: month.id, createdAt: now, ...checkBooking(h, input) });
+  const checked = checkBooking(h, input);
+  requireAfterOpening(h, checked.date, [checked.accountId, checked.toAccountId]);
+  const booking = tidy({ id: newId(), month: month.id, createdAt: now, ...checked });
   return { ...h, bookings: [...h.bookings, booking] };
 }
 
@@ -127,6 +144,7 @@ export function updateBooking(h: Household, id: string, input: BookingInput): Ho
   const b = requireEditable(h, id);
   if (b.fixedCostId || b.giving || b.adjustment) throw new RuleError('Dieser Eintrag lässt sich hier nicht ändern.');
   const fresh = checkBooking(h, input, b.id);
+  requireAfterOpening(h, fresh.date, [fresh.accountId, fresh.toAccountId]);
   const changed = tidy({ ...b, potId: undefined, accountId: undefined, toAccountId: undefined, expectedId: undefined, note: undefined, tags: undefined, ...fresh });
   if (!changed.note) delete changed.note;
   return { ...h, bookings: h.bookings.map((x) => (x.id === id ? changed : x)) };
@@ -179,6 +197,7 @@ export function confirmFixed(h: Household, fixedCostId: string, opts: { amount?:
     note: status.item.name,
     createdAt: now,
   };
+  requireAfterOpening(h, booking.date, [booking.accountId]);
   let next: Household = { ...h, bookings: [...h.bookings, booking] };
   if (status.item.dropped) next = setFixedDropped(next, fixedCostId, false);
   return next;
@@ -231,6 +250,7 @@ export function giveNow(h: Household, date: IsoDate, now: string): Household {
     giving: true,
     createdAt: now,
   };
+  requireAfterOpening(h, booking.date, [booking.accountId]);
   return { ...h, bookings: [...h.bookings, booking] };
 }
 
@@ -518,7 +538,8 @@ function cleanAccountName(h: Household, name: string, id?: string): string {
  * Adds an account. Money already in it is new to the plan: it counts as not yet
  * distributed in the running month (so the check sum still holds).
  */
-export function addAccount(h: Household, input: { name: string; balance: Cents }, now: string): { household: Household; account: Account } {
+/** Takes up an account with its balance on `date` (default: the day of `now`); its cash book opens then. */
+export function addAccount(h: Household, input: { name: string; balance: Cents; date?: IsoDate }, now: string): { household: Household; account: Account } {
   assertCents(input.balance);
   const name = cleanAccountName(h, input.name);
   const month = openMonth(h);
@@ -526,6 +547,8 @@ export function addAccount(h: Household, input: { name: string; balance: Cents }
     throw new RuleError('Ein Konto, auf dem schon Geld liegt, legst du an, wenn ein Monat läuft. Ein leeres geht jederzeit.');
   const order = Math.max(0, ...h.accounts.map((a) => a.order)) + 1;
   const account: Account = { id: newId(), name, order, opening: input.balance, createdAt: now };
+  const openedOn = input.date ?? dayOfTimestamp(now);
+  if (openedOn) account.openedOn = openedOn;
   let next: Household = { ...h, accounts: [...h.accounts, account] };
   if (month && input.balance !== 0) next = replaceMonth(next, { ...month, start: month.start + input.balance });
   return { household: next, account };

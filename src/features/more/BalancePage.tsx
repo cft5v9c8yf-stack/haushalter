@@ -156,6 +156,7 @@ function ReconcileSheet({ rows, onClose }: { rows: TillRow[]; onClose: () => voi
 function AccountSheet({ account, onClose }: { account?: Account; onClose: () => void }) {
   const h = useHousehold();
   const act = useAct();
+  const today = useToday();
   const [name, setName] = useState(account?.name ?? '');
   const [balance, setBalance] = useState<Cents | null>(account ? null : 0);
   const month = openMonth(h);
@@ -170,7 +171,7 @@ function AccountSheet({ account, onClose }: { account?: Account; onClose: () => 
           onSubmit={async (e) => {
             e.preventDefault();
             if (balance === null) return;
-            if (await act((x) => addAccount(x, { name, balance }, nowIso()).household, 'Konto angelegt')) onClose();
+            if (await act((x) => addAccount(x, { name, balance, date: today }, nowIso()).household, 'Konto angelegt')) onClose();
           }}
         >
           <div className="field">

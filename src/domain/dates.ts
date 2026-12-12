@@ -16,6 +16,12 @@ export function toIsoDate(d: Date): IsoDate {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** The local day of a stored timestamp ("2026-12-12T08:30:00.000Z"), or undefined if it is none. */
+export function dayOfTimestamp(ts: string): IsoDate | undefined {
+  const d = new Date(ts);
+  return Number.isNaN(d.getTime()) ? undefined : toIsoDate(d);
+}
+
 export function parseIsoDate(date: IsoDate): Date {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return new Date(y, m - 1, d, 12);

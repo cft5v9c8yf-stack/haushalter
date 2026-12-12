@@ -13,6 +13,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.6',
+    date: '2026-12-12',
+    title: 'Kassenbuch ab dem Tag der Einrichtung',
+    changes: [
+      { area: 'Kassenbuch', text: 'Das Kassenbuch beginnt am Tag der Einrichtung mit dem Stand, den du dort angegeben hast. Was davor abgebucht wurde, steckt schon in diesem Stand und steht nicht noch einmal als Zeile da. Danach folgen nur noch echte Einträge.' },
+      { area: 'Kassenbuch', text: 'Ein Konto, das du später hinzufügst, beginnt an dem Tag, an dem du es anlegst, mit seinem Anfangsbestand.' },
+      { area: 'Kassenbuch', text: 'Unter dem ersten Saldo steht klein, woher er kommt: Anfangsbestand bei der Einrichtung, Anfangsbestand eines neuen Kontos oder Vortrag aus dem Vormonat.' },
+      { area: 'Eintragen', text: 'Ein Eintrag kann nicht vor dem Tag der Einrichtung liegen, und bei einem später angelegten Konto nicht vor dessen erstem Tag. Was davor war, steckt schon im Anfangsbestand.' },
+    ],
+  },
+  {
     version: '0.15.5',
     date: '2026-12-12',
     title: 'Rate ab dem nächsten Monat',

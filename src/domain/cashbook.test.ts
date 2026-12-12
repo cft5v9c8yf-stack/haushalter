@@ -19,7 +19,7 @@ describe('the cash book', () => {
   it('carries the balance from month to month, and every row adds up', () => {
     const h = familyDecember10();
     const till = { accountId: mainAccount(h)!.id };
-    const { first, last } = cashMonths(h, '2026-12-10');
+    const { first, last } = cashMonths(h, till, '2026-12-10');
     expect(first).toBe('2026-01');
     expect(last).toBe('2026-12');
     let month = first;

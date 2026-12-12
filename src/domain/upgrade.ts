@@ -9,9 +9,15 @@
  *
  * 0.12.0 (tags): what was written under "Wofür" for an expense or refund from
  * a pot becomes its tags ("Aldi, Brot" two tags).
+ *
+ * 0.15.6 (cash book): the day of the setup and the day each account was taken
+ * up are kept, and the bookings the setup made for the time before it are
+ * marked `setup`. They are found by their creation time, which the setup gave
+ * to everything it made.
  */
+import { dayOfTimestamp, firstDay } from './dates';
 import type { Account, Booking, Household, Month } from './model';
-import { isTaggable, normalizeTags, noteToTags } from './tags';
+import { SETUP_NOTE, isTaggable, normalizeTags, noteToTags } from './tags';
 
 export const DEFAULT_ACCOUNT_ID = 'girokonto';
 
@@ -23,7 +29,26 @@ type Legacy = Omit<Household, 'accounts' | 'settings'> & {
 export function upgradeHousehold(data: Legacy | Household): { household: Household; changed: boolean } {
   const first = upgradeAccounts(data);
   const second = upgradeTags(first.household);
-  return { household: second.household, changed: first.changed || second.changed };
+  const third = upgradeOpening(second.household);
+  return { household: third.household, changed: first.changed || second.changed || third.changed };
+}
+
+/** 0.15.6: when the books opened, and which bookings the setup made. */
+function upgradeOpening(h: Household): { household: Household; changed: boolean } {
+  if (!h.settings.setupDone) return { household: h, changed: false };
+  const madeBySetup = (createdAt: string) => createdAt === h.settings.createdAt;
+  // Only data from before 0.15.6 lacks the day of the setup; newer data has it, and its bookings are left alone.
+  if (h.settings.openedOn && h.accounts.every((a) => a.openedOn)) return { household: h, changed: false };
+
+  const fromSetup = h.bookings.find((b) => madeBySetup(b.createdAt) && b.note === SETUP_NOTE)?.date ?? h.savings.find((s) => s.source === 'start')?.date;
+  const legacy = !h.settings.openedOn;
+  const firstMonth = [...h.months.map((m) => m.id)].sort()[0];
+  const openedOn = h.settings.openedOn ?? fromSetup ?? dayOfTimestamp(h.settings.createdAt) ?? (firstMonth ? firstDay(firstMonth) : '2000-01-01');
+  const settings = legacy ? { ...h.settings, openedOn } : h.settings;
+  const accounts = h.accounts.map((a): Account => (a.openedOn ? a : { ...a, openedOn: madeBySetup(a.createdAt) ? openedOn : (dayOfTimestamp(a.createdAt) ?? openedOn) }));
+  const bySetup = (b: Booking) => legacy && madeBySetup(b.createdAt) && b.kind === 'expense' && b.till === 'account' && b.date <= openedOn;
+  const bookings = h.bookings.map((b): Booking => (bySetup(b) ? { ...b, setup: true } : b));
+  return { household: { ...h, settings, accounts, bookings }, changed: true };
 }
 
 /** 0.12.0: the note of an expense or refund from a pot becomes its tags. */

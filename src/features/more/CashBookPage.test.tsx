@@ -34,7 +34,7 @@ describe('Kassenbuch', () => {
     const table = await screen.findByRole('table');
     expect(screen.getByRole('heading', { name: 'Dezember 2026' })).toBeTruthy();
     const rows = within(table).getAllByRole('row');
-    expect(rows[1]!.textContent).toContain('01.12.Saldo');
+    expect(rows[1]!.textContent).toContain('01.12.SaldoVortrag aus dem November');
     const last = rows.at(-1)!;
     expect(last.textContent).toContain('Stand heute');
     expect(last.textContent).toContain(plain(balances(h).cash));
@@ -46,11 +46,12 @@ describe('Kassenbuch', () => {
     const h = exampleDecember10();
     const acc = h.accounts[0]!;
     await renderPage(h, `/mehr/kontostand/${acc.id}`, routes);
-    const decOpening = within(await screen.findByRole('table')).getAllByRole('row')[1]!.textContent!;
+    const balanceCell = (row: HTMLElement) => within(row).getAllByRole('cell').at(-1)!.textContent;
+    const decOpening = balanceCell(within(await screen.findByRole('table')).getAllByRole('row')[1]!);
     fireEvent.click(screen.getByRole('button', { name: 'Monat davor' }));
     expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeTruthy();
-    const last = within(screen.getByRole('table')).getAllByRole('row').at(-1)!.textContent!;
-    expect(last).toContain('Endsaldo November');
-    expect(last.slice(last.lastIndexOf('November') + 'November'.length)).toBe(decOpening.slice(decOpening.lastIndexOf('Saldo') + 'Saldo'.length));
+    const last = within(screen.getByRole('table')).getAllByRole('row').at(-1)!;
+    expect(last.textContent).toContain('Endsaldo November');
+    expect(balanceCell(last)).toBe(decOpening);
   });
 });

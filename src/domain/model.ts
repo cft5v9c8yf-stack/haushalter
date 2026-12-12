@@ -23,6 +23,8 @@ export interface Account {
   order: number;
   /** Balance before the first booking (set at setup, or when the account is added). */
   opening: Cents;
+  /** The day it was taken up, at the setup or later: its cash book opens on it (0.15.6). */
+  openedOn?: IsoDate;
   /** No longer used; only with a balance of 0. Its history stays. */
   archived?: boolean;
   createdAt: string;
@@ -183,6 +185,12 @@ export interface Booking {
   tags?: string[];
   /** Income, withdrawal, transfer: a note. Fixed costs, giving, adjustment: the name the app gives it. */
   note?: string;
+  /**
+   * Booked by the setup for what happened before it (giving, debits, what the
+   * pots had spent). The balances entered at the setup already contain it, so
+   * the cash book opens after it (0.15.6).
+   */
+  setup?: true;
   createdAt: string;
 }
 
@@ -212,6 +220,8 @@ export interface Settings {
   setupDone: boolean;
   /** The wallet before the first booking (the accounts keep their own opening). */
   opening: { cash: Cents };
+  /** The day of the setup: the cash books open on it with the balances entered (0.15.6). */
+  openedOn?: IsoDate;
   /** Closed months for the averages (default 3). */
   averageMonths: number;
   /** Evaluations of tags, saved under a name (0.12.0). */

@@ -420,6 +420,7 @@ export function EntryPage() {
               <input
                 aria-label="Tag"
                 type="date"
+                min={h.settings.openedOn}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 onClick={(e) => {
