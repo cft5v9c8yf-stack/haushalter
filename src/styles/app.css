@@ -832,11 +832,14 @@ select.input {
   white-space: nowrap;
   font-weight: 600;
 }
+/* The sum line replaces the rule of the row above, in the colour of a field line, not black. */
+.kv:has(+ .kv.total) {
+  border-bottom: 0;
+}
 .kv.total {
   font-weight: 600;
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--field-line);
   border-bottom: 0;
-  margin-top: 4px;
 }
 .head-sums {
   display: flex;

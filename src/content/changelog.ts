@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.2',
+    date: '2026-12-12',
+    title: 'Ruhigere Summenzeile',
+    changes: [
+      { area: 'Darstellung', text: 'Über einer Summe, etwa „Zusammen“ unter „Wofür es bestimmt ist“, steht nur noch ein feiner Strich statt eines doppelten schwarzen.' },
+    ],
+  },
+  {
     version: '0.15.1',
     date: '2026-12-12',
     title: 'Kredit ändern',
