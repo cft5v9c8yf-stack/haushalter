@@ -177,6 +177,9 @@ export interface Booking {
   giving?: boolean;
   /** Expense: the difference found when reconciling, in the pot for the unforeseen. */
   adjustment?: boolean;
+  /** Expense and refund from a pot: what it was for, as tags ("Aldi", "Geburtstag"; 0.12.0). */
+  tags?: string[];
+  /** Income, withdrawal, transfer: a note. Fixed costs, giving, adjustment: the name the app gives it. */
   note?: string;
   createdAt: string;
 }
@@ -203,7 +206,24 @@ export interface Settings {
   opening: { cash: Cents };
   /** Closed months for the averages (default 3). */
   averageMonths: number;
+  /** Evaluations of tags, saved under a name (0.12.0). */
+  evaluations?: Evaluation[];
   createdAt: string;
+}
+
+/** The period of an evaluation, counted from today, so a saved one stays current; or two fixed days. */
+export type EvaluationPeriod =
+  | { kind: 'month' | 'lastMonth' | 'last3' | 'year' | 'lastYear' | 'last12' }
+  | { kind: 'range'; from: IsoDate; to: IsoDate };
+
+/** What was spent on certain tags in a period (0.12.0). */
+export interface Evaluation {
+  id: string;
+  name: string;
+  tags: string[];
+  /** With several tags: only entries that carry all of them (otherwise any of them). */
+  all?: boolean;
+  period: EvaluationPeriod;
 }
 
 /** What is in each account and in the wallet. */

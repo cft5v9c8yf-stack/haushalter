@@ -30,6 +30,12 @@ const P = {
   // Giving: the heart
   heart: <path d="M12 20s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.7 12 20 12 20Z" />,
   // Fixed costs: lines of a statement
+  tag: (
+    <>
+      <path d="M3.5 4.5v6.6a1 1 0 0 0 .3.7l8.6 8.6a1 1 0 0 0 1.4 0l6.6-6.6a1 1 0 0 0 0-1.4l-8.6-8.6a1 1 0 0 0-.7-.3H4.5a1 1 0 0 0-1 1Z" />
+      <circle cx="8" cy="8" r="1.4" />
+    </>
+  ),
   list: <path d="M4 7h16M4 12h16M4 17h10" />,
   // Review: columns
   chart: <path d="M4 20V10M10 20V5M16 20v-7M21 20H3" />,

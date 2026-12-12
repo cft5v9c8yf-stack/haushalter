@@ -7,6 +7,7 @@ import type { IsoDate } from './dates';
 import { accountById, activeAccounts, balances, byOrder, expectedStatus, fixedAccountId, fixedStatus, freeMoney, mainAccount, openMonth, potById, savingsBalance } from './ledger';
 import { newId, type Account, type Loan, type Booking, type BookingKind, type FixedCost, type Household, type Month, type Pot, type PotKind, type Rhythm, type Till } from './model';
 import { assertCents, sum, type Cents } from './money';
+import { knownTags, normalizeTags } from './tags';
 
 export class RuleError extends Error {
   constructor(message: string) {
@@ -42,6 +43,9 @@ export interface BookingInput {
   /** Transfer: the account the money goes to. */
   toAccountId?: string;
   potId?: string;
+  /** Expense and refund: what it was for (0.12.0). */
+  tags?: string[];
+  /** Income, withdrawal, transfer. */
   note?: string;
   /** Income: the expected income it brings in. */
   expectedId?: string;
@@ -67,17 +71,19 @@ function requireExpected(h: Household, id: string, self?: string): string {
 function checkBooking(h: Household, input: BookingInput, self?: string): Omit<Booking, 'id' | 'month' | 'createdAt'> {
   requirePositive(input.amount);
   const note = input.note?.trim() || undefined;
+  const tagList = normalizeTags(input.tags ?? [], knownTags(h));
+  const tags = tagList.length ? tagList : undefined;
   if (input.kind === 'expense') {
     const pot = input.potId ? potById(h, input.potId) : undefined;
     if (!pot || pot.archived) throw new RuleError('Wähle den Topf, aus dem die Ausgabe geht.');
     const accountId = input.till === 'account' ? requireAccount(h, input.accountId) : undefined;
-    return { date: input.date, amount: input.amount, kind: 'expense', till: input.till, accountId, potId: pot.id, note };
+    return { date: input.date, amount: input.amount, kind: 'expense', till: input.till, accountId, potId: pot.id, tags };
   }
   if (input.kind === 'refund') {
     const pot = input.potId ? potById(h, input.potId) : undefined;
     if (!pot || pot.archived) throw new RuleError('Wähle den Topf, in den die Erstattung zurückgeht.');
     const accountId = input.till === 'account' ? requireAccount(h, input.accountId) : undefined;
-    return { date: input.date, amount: input.amount, kind: 'refund', till: input.till, accountId, potId: pot.id, note };
+    return { date: input.date, amount: input.amount, kind: 'refund', till: input.till, accountId, potId: pot.id, tags };
   }
   if (input.kind === 'income') {
     const accountId = input.till === 'account' ? requireAccount(h, input.accountId) : undefined;
@@ -98,7 +104,7 @@ function checkBooking(h: Household, input: BookingInput, self?: string): Omit<Bo
 /** Drops the fields a booking does not use (no `undefined` keys in the stored rows). */
 function tidy(b: Booking): Booking {
   const out = { ...b };
-  for (const k of ['note', 'potId', 'accountId', 'toAccountId', 'expectedId'] as const) if (out[k] === undefined) delete out[k];
+  for (const k of ['note', 'tags', 'potId', 'accountId', 'toAccountId', 'expectedId'] as const) if (out[k] === undefined) delete out[k];
   return out;
 }
 
@@ -121,7 +127,7 @@ export function updateBooking(h: Household, id: string, input: BookingInput): Ho
   const b = requireEditable(h, id);
   if (b.fixedCostId || b.giving || b.adjustment) throw new RuleError('Dieser Eintrag lässt sich hier nicht ändern.');
   const fresh = checkBooking(h, input, b.id);
-  const changed = tidy({ ...b, potId: undefined, accountId: undefined, toAccountId: undefined, expectedId: undefined, ...fresh });
+  const changed = tidy({ ...b, potId: undefined, accountId: undefined, toAccountId: undefined, expectedId: undefined, note: undefined, tags: undefined, ...fresh });
   if (!changed.note) delete changed.note;
   return { ...h, bookings: h.bookings.map((x) => (x.id === id ? changed : x)) };
 }

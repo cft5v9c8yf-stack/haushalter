@@ -21,6 +21,7 @@ import {
 } from '../../domain/ledger';
 import type { Household, Month, Pot, SavingsMove } from '../../domain/model';
 import { formatEuro, formatEuroShort, sum, type Cents } from '../../domain/money';
+import { bookingLabel } from '../../domain/tags';
 import { monthsUntil, neededRate } from '../../domain/monthFlow';
 import { AmountField, Bar, Seg, Sheet } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
@@ -329,7 +330,8 @@ function history(h: Household, pot: Pot): HistoryItem[] {
     .filter((b) => (b.kind === 'expense' || b.kind === 'refund') && b.potId === pot.id)
     .map((b) => {
       const word = b.kind === 'refund' ? 'Erstattet' : 'Ausgegeben';
-      return { id: b.id, date: b.date, title: b.note ? `${word} · ${b.note}` : word, amount: -potOutflow(b) };
+      const label = bookingLabel(b);
+      return { id: b.id, date: b.date, title: label ? `${word} · ${label}` : word, amount: -potOutflow(b) };
     });
   return [...moves, ...spent].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }

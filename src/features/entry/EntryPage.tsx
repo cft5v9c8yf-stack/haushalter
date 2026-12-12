@@ -9,8 +9,10 @@ import { addDays, formatMedium, isValidIsoDate, monthName } from '../../domain/d
 import { accountLabel, activeAccounts, balances, expectedStatus, mainAccount, monthlyPots, openMonth, potRest, savingsBalance, savingsPots, tillEffect } from '../../domain/ledger';
 import type { Booking, BookingKind } from '../../domain/model';
 import { formatEuro, formatEuroShort, type Cents } from '../../domain/money';
+import { suggestTags } from '../../domain/tags';
 import { AmountField, Seg } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
+import { TagField } from '../../ui/TagField';
 
 const KINDS: { value: BookingKind; label: string }[] = [
   { value: 'expense', label: 'Ausgabe' },
@@ -92,6 +94,9 @@ export function EntryPage() {
   // From a pot's page the pot comes along preselected.
   const [potId, setPotId] = useState<string | undefined>(editing?.potId ?? state?.potId);
   const [note, setNote] = useState(editing?.note ?? coming?.note ?? '');
+  // Expense and refund: what it was for, as tags; and what is typed for the next one.
+  const [tags, setTags] = useState<string[]>(editing?.tags ?? []);
+  const [tagText, setTagText] = useState('');
   // Expected incomes still to come (and the one this entry brings in).
   const expectedChoices = month
     ? expectedStatus(h, month).filter((x) => x.state === 'open' || (editing && x.booking?.id === editing.id))
@@ -106,6 +111,7 @@ export function EntryPage() {
   // Expense, income and refund go from or to the wallet or an account.
   const inOut = kind === 'expense' || kind === 'income' || kind === 'refund';
   const toPot = kind === 'expense' || kind === 'refund';
+  const tagged = toPot;
   const valid =
     amount !== null &&
     amount > 0 &&
@@ -228,7 +234,7 @@ export function EntryPage() {
               accountId: where === CASH ? undefined : where,
               potId: toPot ? potId : undefined,
               expectedId: kind === 'income' && expectedId ? expectedId : undefined,
-              note,
+              ...(tagged ? { tags: [...tags, tagText] } : { note }),
             };
     const ok = await act(
       (x) => (editing ? updateBooking(x, editing.id, input) : addBooking(x, input, nowIso())),
@@ -404,10 +410,23 @@ export function EntryPage() {
                 }}
               />
             </label>
-            <label className="entry-note">
-              <span className="visually-hidden">{noteLabel}</span>
-              <input id="note" className="input" placeholder={noteLabel} value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" enterKeyHint="done" />
-            </label>
+            {tagged ? (
+              <TagField
+                id="tags"
+                label={kind === 'refund' ? 'Woher (freiwillig)' : 'Wofür (freiwillig)'}
+                placeholder={kind === 'refund' ? 'Woher, z. B. Aldi' : 'Wofür, z. B. Aldi'}
+                tags={tags}
+                text={tagText}
+                suggestions={suggestTags(h, tagText, tags, potId)}
+                onTags={setTags}
+                onText={setTagText}
+              />
+            ) : (
+              <label className="entry-note">
+                <span className="visually-hidden">{noteLabel}</span>
+                <input id="note" className="input" placeholder={noteLabel} value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" enterKeyHint="done" />
+              </label>
+            )}
           </div>
           {date.slice(0, 7) !== month.id && isValidIsoDate(date) && <p className="field-hint">Der Eintrag zählt zum {monthName(month.id)}, dem Monat, der gerade läuft.</p>}
 

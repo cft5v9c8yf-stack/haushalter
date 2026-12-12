@@ -52,9 +52,9 @@ describe('bookings', () => {
     const h0 = exampleDecember10();
     const h1 = addBooking(h0, { date: '2026-12-10', amount: 1000, kind: 'expense', till: 'cash', potId: potId(h0, 'Haushalt') }, NOW);
     const id = h1.bookings.at(-1)!.id;
-    const h2 = updateBooking(h1, id, { date: '2026-12-09', amount: 2000, kind: 'expense', till: 'account', potId: potId(h0, 'Tanken'), note: ' Öl ' });
+    const h2 = updateBooking(h1, id, { date: '2026-12-09', amount: 2000, kind: 'expense', till: 'account', potId: potId(h0, 'Tanken'), tags: [' Öl '] });
     const b = h2.bookings.find((x) => x.id === id)!;
-    expect([b.amount, b.till, b.potId, b.note]).toEqual([2000, 'account', potId(h0, 'Tanken'), 'Öl']);
+    expect([b.amount, b.till, b.potId, b.tags]).toEqual([2000, 'account', potId(h0, 'Tanken'), ['Öl']]);
     expect(deleteBooking(h2, id).bookings).toHaveLength(h0.bookings.length);
     const closed = exampleDecemberClosed();
     const old = closed.bookings.find((x) => x.month === '2026-12' && x.potId)!;

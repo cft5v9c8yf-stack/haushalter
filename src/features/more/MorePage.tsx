@@ -33,6 +33,7 @@ export function MorePage() {
       <ul className="more-tiles">
         <Tile to="/mehr/feste-kosten" icon="list" title="Feste Kosten" line={open > 0 ? `${open} noch zu bestätigen` : 'Lastschriften und Jährliches'} />
         <Tile to="/mehr/rueckblick" icon="chart" title="Rückblick" line="Was die Töpfe gebraucht haben, was gegeben wurde" />
+        <Tile to="/mehr/auswertungen" icon="tag" title="Auswertungen" line="Wie viel wofür ausgegeben wurde, nach Tags" />
         <Tile to="/toepfe" icon="pot" title="Töpfe und Ziele" line="Laufende Töpfe, Sparziele, Rücklage" />
         <Tile to="/mehr/kontostand" icon="wallet" title="Kontostand" line={`${activeAccounts(h).length > 1 ? 'Konten' : 'Konto'} ${formatEuro(b.account)} · bar ${formatEuro(b.cash)}`} />
         <Tile to="/mehr/sichern" icon="save" title="Sichern" line="Sicherung herunterladen, laden oder alles löschen" />

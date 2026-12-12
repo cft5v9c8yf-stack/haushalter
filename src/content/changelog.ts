@@ -13,6 +13,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.12.0',
+    date: '2026-12-12',
+    title: 'Tags und Auswertungen',
+    changes: [
+      { area: 'Eintragen', text: 'Unter „Wofür“ vergibst du jetzt Tags, auch mehrere, etwa „Aldi“ und „Geburtstag“. Ein Komma oder die Eingabetaste schließt einen Tag ab. Darunter stehen die Tags, die du schon verwendet hast; ein Tipp übernimmt sie.' },
+      { area: 'Eintragen', text: 'Was du bisher unter „Wofür“ geschrieben hast, ist zum Tag geworden. Stand dort „Aldi, Brot“, sind es zwei Tags.' },
+      { area: 'Mehr', text: 'Neu unter „Mehr“: Auswertungen. Wähle einen oder mehrere Tags und einen Zeitraum, und du siehst, wie viel dafür ausgegeben wurde, Monat für Monat, und die Einträge dazu. Eine Erstattung mit dem Tag wird abgezogen.' },
+      { area: 'Mehr', text: 'Eine Auswertung speicherst du unter einem Namen, etwa „Aldi im Jahr“. Der Zeitraum geht mit: „Dieser Monat“ ist auch nächsten Monat der laufende.' },
+      { area: 'Sichern', text: 'Die Sicherung enthält Tags und gespeicherte Auswertungen. Ältere Sicherungen lassen sich weiter laden.' },
+    ],
+  },
+  {
     version: '0.11.0',
     date: '2026-12-12',
     title: 'Eintragen im eigenen Fenster',

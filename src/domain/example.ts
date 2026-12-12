@@ -35,8 +35,8 @@ function book(h: Household, input: Omit<BookingInput, 'potId'> & { pot?: string 
   return addBooking(h, { ...rest, potId: pot ? potId(h, pot) : undefined }, at(input.date));
 }
 
-const spend = (h: Household, date: string, pot: string, amount: number, till: 'account' | 'cash' = 'account', note?: string) =>
-  book(h, { date, amount: euro(amount), kind: 'expense', till, pot, note });
+const spend = (h: Household, date: string, pot: string, amount: number, till: 'account' | 'cash' = 'account', tags?: string) =>
+  book(h, { date, amount: euro(amount), kind: 'expense', till, pot, tags: tags?.split(', ') });
 
 function confirm(h: Household, names: readonly string[], date: string): Household {
   const month = openMonth(h)!;
@@ -115,9 +115,9 @@ export function exampleDecember10(): Household {
   h = confirm(h, ['Miete', 'Strom und Gas', 'Versicherungen', 'Internet und Handy'], '2026-12-05');
   h = book(h, { date: '2026-12-03', amount: euro(200), kind: 'withdrawal', till: 'account' });
   h = spend(h, '2026-12-05', 'Lebensmittel', 112.4, 'account', 'Rewe');
-  h = spend(h, '2026-12-07', 'Lebensmittel', 349.6, 'account', 'Großeinkauf');
+  h = spend(h, '2026-12-07', 'Lebensmittel', 349.6, 'account', 'Aldi, Großeinkauf');
   h = spend(h, '2026-12-08', 'Lebensmittel', 49.5, 'cash', 'Aldi');
-  h = spend(h, '2026-12-04', 'Lebensmittel', 76.7, 'cash', 'Bäcker und Markt');
+  h = spend(h, '2026-12-04', 'Lebensmittel', 76.7, 'cash', 'Bäcker, Wochenmarkt');
   h = spend(h, '2026-12-02', 'Tanken', 120.4, 'account', 'Shell');
   h = spend(h, '2026-12-09', 'Tanken', 43.6, 'cash', 'Aral');
   h = spend(h, '2026-12-06', 'Haushalt', 37, 'account', 'Drogerie');

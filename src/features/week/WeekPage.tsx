@@ -6,6 +6,7 @@ import { addDays, daysLeftInMonth, formatDayMonth, isoWeek, isValidIsoDate, mont
 import { accountLabel, activeAccounts, bufferPot, newestFirst, openMonth, perWeek, potOutflow, potRest, potsOfMonth } from '../../domain/ledger';
 import type { Booking, Household } from '../../domain/model';
 import { formatEuro, formatEuroShort } from '../../domain/money';
+import { bookingLabel } from '../../domain/tags';
 import { Verse } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
@@ -21,9 +22,10 @@ function till(h: Household, b: Booking): string {
   return b.till === 'cash' ? 'bar' : accountLabel(h, b.accountId);
 }
 
-/** What a booking is, in a few words: its note, or its pot, or its kind. */
+/** What a booking is, in a few words: its tags or note, or its pot, or its kind. */
 export function bookingTitle(h: Household, b: Booking): string {
-  if (b.note) return b.note;
+  const label = bookingLabel(b);
+  if (label) return label;
   if (b.giving) return 'Spende';
   if (b.kind === 'income') return 'Einnahme';
   if (b.kind === 'refund') return 'Erstattung';
@@ -44,11 +46,11 @@ export function bookingMeta(h: Household, b: Booking, withDay: 'weekday' | 'date
   else if (b.kind === 'income') parts.push('Einnahme', till(h, b));
   else if (b.kind === 'refund') {
     const pot = h.pots.find((p) => p.id === b.potId);
-    parts.push(b.note && pot ? `Erstattung in ${pot.name}` : 'Erstattung', till(h, b));
+    parts.push(bookingLabel(b) && pot ? `Erstattung in ${pot.name}` : 'Erstattung', till(h, b));
   }
   else {
     const pot = h.pots.find((p) => p.id === b.potId);
-    if (pot && b.note) parts.push(pot.name);
+    if (pot && bookingLabel(b)) parts.push(pot.name);
     parts.push(till(h, b));
   }
   return parts.join(' · ');

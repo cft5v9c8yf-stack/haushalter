@@ -6,8 +6,12 @@
  * 0.5.0 (several accounts): the one account becomes "Girokonto". Its opening
  * balance moves from the settings to the account, and every booking on the
  * account names it.
+ *
+ * 0.12.0 (tags): what was written under "Wofür" for an expense or refund from
+ * a pot becomes its tags ("Aldi, Brot" two tags).
  */
 import type { Account, Booking, Household, Month } from './model';
+import { isTaggable, normalizeTags, noteToTags } from './tags';
 
 export const DEFAULT_ACCOUNT_ID = 'girokonto';
 
@@ -17,6 +21,25 @@ type Legacy = Omit<Household, 'accounts' | 'settings'> & {
 };
 
 export function upgradeHousehold(data: Legacy | Household): { household: Household; changed: boolean } {
+  const first = upgradeAccounts(data);
+  const second = upgradeTags(first.household);
+  return { household: second.household, changed: first.changed || second.changed };
+}
+
+/** 0.12.0: the note of an expense or refund from a pot becomes its tags. */
+function upgradeTags(h: Household): { household: Household; changed: boolean } {
+  const old = (b: Booking) => isTaggable(b) && b.note !== undefined;
+  if (!h.bookings.some(old)) return { household: h, changed: false };
+  const bookings = h.bookings.map((b): Booking => {
+    if (!old(b)) return b;
+    const { note, ...rest } = b;
+    const tags = normalizeTags([...(rest.tags ?? []), ...noteToTags(note!)]);
+    return tags.length ? { ...rest, tags } : rest;
+  });
+  return { household: { ...h, bookings }, changed: true };
+}
+
+function upgradeAccounts(data: Legacy | Household): { household: Household; changed: boolean } {
   const h = data as Legacy;
   const legacyOpening = h.settings.opening.account;
   const needsAccount = !h.accounts || (h.accounts.length === 0 && (h.settings.setupDone || legacyOpening !== undefined));
