@@ -74,7 +74,8 @@ function describe(h: Household, b: Booking, till: CashTill): { text: string; det
   if (b.adjustment) return { text: label || 'Ausgleich', detail: pot ? `Ausgleich, ${pot.name}` : 'Ausgleich' };
   if (b.kind === 'income') return { text: label || 'Einnahme', detail: 'Einnahme' };
   if (b.kind === 'refund') return { text: label || 'Erstattung', detail: pot ? `Erstattung in ${pot.name}` : 'Erstattung' };
-  return { text: label || pot?.name || 'Ausgabe', detail: label && pot ? pot.name : '' };
+  const saved = pot && pot.kind !== 'monthly' ? 'aus dem Zurückgelegten' : '';
+  return { text: label || pot?.name || 'Ausgabe', detail: label && pot ? (saved ? `${pot.name}, ${saved}` : pot.name) : saved };
 }
 
 /** The balance of the till before any booking. */

@@ -430,7 +430,7 @@ function SavingPot({ pot }: { pot: Pot }) {
           </div>
         ))}
       </section>
-      <p className="footnote">Ausgeben aus dem Zurückgelegten: unter „Eintragen“ bei „Aus dem Zurückgelegten“.</p>
+      <p className="footnote">Ausgeben aus dem Zurückgelegten: unter „Eintragen“ bei „Aus welchem Topf?“; die Sparziele stehen dort mit gestricheltem Rand.</p>
 
       {sheet === 'goal' && <GoalSheet pot={pot} onClose={() => setSheet(null)} onArchived={() => void navigate('/toepfe', { replace: true })} />}
       {sheet === 'put' && month && <PutAsideSheet pot={pot} month={month} onClose={() => setSheet(null)} />}

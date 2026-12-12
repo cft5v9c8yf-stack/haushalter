@@ -531,6 +531,14 @@ button.pot-tile.is-arranged .pot-tile-text {
 .seg.full button {
   flex: 1 1 0;
 }
+@media (max-width: 359px) {
+  /* Four choices (Ausgabe, Einnahme, Abheben, Umbuchen) still fit side by side. */
+  .seg.full button {
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 0.8rem;
+  }
+}
 .seg.compact {
   margin: 0;
 }

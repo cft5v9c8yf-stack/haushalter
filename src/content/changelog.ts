@@ -13,6 +13,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.8',
+    date: '2026-12-12',
+    title: 'Kleinigkeiten aus dem Durchgang',
+    changes: [
+      { area: 'Feste Kosten', text: 'Eine feste Ausgabe, die noch nicht im laufenden Monat steht, zeigt neben „Im … einplanen“ jetzt auch ihren Betrag.' },
+      { area: 'Sparziele', text: 'Der Hinweis zum Ausgeben aus dem Zurückgelegten nennt jetzt die richtige Stelle beim Eintragen: „Aus welchem Topf?“.' },
+      { area: 'Kassenbuch', text: 'Eine Ausgabe aus einem Sparziel trägt klein den Zusatz „aus dem Zurückgelegten“.' },
+      { area: 'Eintragen', text: 'Beim Umbuchen mit zwei Konten ist das Zielkonto schon gewählt.' },
+      { area: 'Darstellung', text: 'Auf sehr schmalen Geräten passen die vier Arten des Eintrags nebeneinander.' },
+    ],
+  },
+  {
     version: '0.15.7',
     date: '2026-12-12',
     title: 'Einnahmen und Ausgaben im Kassenbuch',

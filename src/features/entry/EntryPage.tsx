@@ -90,7 +90,7 @@ export function EntryPage() {
         ? (mainId ?? CASH)
         : CASH,
   );
-  const [toId, setToId] = useState<string | undefined>(editing?.toAccountId);
+  const [toPicked, setToId] = useState<string | undefined>(editing?.toAccountId);
   // From a pot's page the pot comes along preselected.
   const [potId, setPotId] = useState<string | undefined>(editing?.potId ?? state?.potId);
   const [note, setNote] = useState(editing?.note ?? coming?.note ?? '');
@@ -108,6 +108,9 @@ export function EntryPage() {
   const saving = savingsPots(h);
   const pot = potId ? h.pots.find((p) => p.id === potId) : undefined;
   const fromAccount = where === CASH ? mainId : where;
+  // With only one account to transfer to, it is chosen already.
+  const targets = accounts.filter((a) => a.id !== fromAccount);
+  const toId = toPicked && toPicked !== fromAccount ? toPicked : targets.length === 1 ? targets[0]!.id : undefined;
   // Expense, income and refund go from or to the wallet or an account.
   const inOut = kind === 'expense' || kind === 'income' || kind === 'refund';
   const toPot = kind === 'expense' || kind === 'refund';

@@ -327,7 +327,7 @@ function TemplateRow({ f, onOpen, extra, menu }: { f: FixedCost; onOpen: () => v
           )}
           {f.name}
         </span>
-        <span className="list-meta">{when}</span>
+        <span className="list-meta">{extra ? `${when} · ${formatEuro(f.amount)}` : when}</span>
       </button>
       {extra ?? <span className="list-end num">{formatEuro(f.amount)}</span>}
       {menu}
