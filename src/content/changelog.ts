@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.14.0',
+    date: '2026-12-12',
+    title: 'Menü bei den festen Kosten',
+    changes: [
+      { area: 'Feste Kosten', text: 'Hinter jeder festen Ausgabe stehen drei Punkte. Darüber heftest du sie an, änderst sie oder archivierst sie.' },
+      { area: 'Feste Kosten', text: 'Angeheftete feste Kosten stehen oben in ihrer Liste, auch im laufenden Monat, und tragen eine Nadel vor dem Namen.' },
+      { area: 'Feste Kosten', text: '„Nicht mehr eingeplant“ heißt jetzt „Archiviert“. Von dort planst du eine feste Ausgabe wieder ein.' },
+    ],
+  },
+  {
     version: '0.13.2',
     date: '2026-12-12',
     title: 'Sparziel füllt sich von links',

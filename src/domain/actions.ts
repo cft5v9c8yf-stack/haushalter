@@ -464,6 +464,21 @@ export function setLoanOpen(h: Household, fixedCostId: string, open: Cents): Hou
   return { ...h, fixedCosts: h.fixedCosts.map((x) => (x.id === f.id ? changed : x)) };
 }
 
+/** Holds a fixed cost at the top of its list, or lets it go back to its place by day. */
+export function setFixedCostPinned(h: Household, id: string, pinned: boolean): Household {
+  if (!h.fixedCosts.some((f) => f.id === id)) throw new RuleError('Diese feste Ausgabe gibt es nicht.');
+  return {
+    ...h,
+    fixedCosts: h.fixedCosts.map((f) => {
+      if (f.id !== id) return f;
+      const copy = { ...f };
+      if (pinned) copy.pinned = true;
+      else delete copy.pinned;
+      return copy;
+    }),
+  };
+}
+
 export function setFixedCostArchived(h: Household, id: string, archived: boolean): Household {
   return {
     ...h,

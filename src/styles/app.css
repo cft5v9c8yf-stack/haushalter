@@ -1718,3 +1718,52 @@ textarea.input {
   fill: var(--accent-soft);
   fill-opacity: 0.35;
 }
+
+/* ------------------------------------------------------------ row menu */
+.row-menu {
+  position: relative;
+  flex: none;
+  margin-right: -10px;
+}
+.row-menu-list {
+  position: absolute;
+  right: 4px;
+  top: calc(100% - 4px);
+  z-index: 20;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+}
+.row-menu-list.is-up {
+  top: auto;
+  bottom: calc(100% - 4px);
+}
+.row-menu-list button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  text-align: left;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: calc(var(--radius-m) - 4px);
+  cursor: pointer;
+}
+.row-menu-list button:hover,
+.row-menu-list button:focus-visible {
+  background: var(--warm-soft);
+  outline: none;
+}
+.list-title .pinned {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 4px;
+  color: var(--icon-gold);
+}

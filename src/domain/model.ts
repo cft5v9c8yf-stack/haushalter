@@ -68,6 +68,8 @@ export interface FixedCost {
   accountId?: string;
   /** A loan or instalment plan: the fixed cost is its rate (0.7.0). */
   loan?: Loan;
+  /** Held at the top of its list on "Feste Kosten" (0.14.0). */
+  pinned?: boolean;
   archived?: boolean;
   createdAt: string;
 }
