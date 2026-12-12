@@ -35,10 +35,12 @@ describe('pinning a pot to Heute', () => {
     expect(pot.unpinned).toBeUndefined();
     expect(pot.wide).toBe(true);
   });
-  it('is only for running pots', () => {
+  it('is for running pots and savings goals, not for the reserve', () => {
     const h = exampleDecember10();
     const goal = h.pots.find((p) => p.kind === 'goal')!;
-    expect(() => setPotTile(h, goal.id, { pinned: false, wide: false })).toThrow(RuleError);
+    expect(setPotTile(h, goal.id, { pinned: false, wide: true }).pots.find((p) => p.id === goal.id)).toMatchObject({ unpinned: true, wide: true });
+    const reserve = h.pots.find((p) => p.kind === 'reserve')!;
+    expect(() => setPotTile(h, reserve.id, { pinned: false, wide: false })).toThrow(RuleError);
   });
 });
 

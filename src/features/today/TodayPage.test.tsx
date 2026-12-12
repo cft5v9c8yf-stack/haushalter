@@ -82,3 +82,26 @@ describe('Eintragen', () => {
     expect(screen.queryByRole('group', { name: 'Bezahlt mit' })).toBeNull();
   });
 });
+
+import { setPotTile } from '../../domain/actions';
+
+describe('a savings goal on Heute', () => {
+  it('stands among the pots and shows what is saved of the target', async () => {
+    await renderPage(exampleDecember10(), '/', routes);
+    expect(await screen.findByRole('heading', { name: 'Töpfe und Ziele' })).toBeTruthy();
+    const tile = screen.getByRole('link', { name: /Urlaub/ });
+    expect(tile.className).toContain('is-goal');
+    expect(tile.textContent).toMatch(/gespart von 1\.500.€/);
+    expect(tile.textContent).toContain('bis Juli 2027');
+    // The reserve has no target and stays off Heute.
+    expect(screen.queryByRole('link', { name: /Rücklage/ })).toBeNull();
+  });
+
+  it('can be taken off Heute like a pot', async () => {
+    const h = exampleDecember10();
+    const goal = h.pots.find((p) => p.kind === 'goal')!;
+    await renderPage(setPotTile(h, goal.id, { pinned: false, wide: false }), '/', routes);
+    await screen.findByText('Ein weiteres Sparziel steht unter „Alle Töpfe“.');
+    expect(screen.queryByRole('link', { name: /Urlaub/ })).toBeNull();
+  });
+});

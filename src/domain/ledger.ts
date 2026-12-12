@@ -51,6 +51,11 @@ export function savingsPots(h: Household, withArchived = false): Pot[] {
   return h.pots.filter((p) => p.kind !== 'monthly' && (withArchived || !p.archived)).sort(byOrder);
 }
 
+/** The savings goals in their order (without the reserve). */
+export function goalPots(h: Household): Pot[] {
+  return savingsPots(h).filter((p) => p.kind === 'goal');
+}
+
 export function bufferPot(h: Household): Pot | undefined {
   return monthlyPots(h).find((p) => p.buffer) ?? monthlyPots(h, true).find((p) => p.buffer);
 }

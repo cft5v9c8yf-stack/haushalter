@@ -3,10 +3,11 @@ import { Link } from 'react-router';
 import { useAct } from '../../app/useAct';
 import { useHousehold } from '../../data/StoreContext';
 import { reorderPots, setPotTile } from '../../domain/actions';
-import { monthlyPots, potBudget, potRest } from '../../domain/ledger';
+import { monthLong } from '../../domain/dates';
+import { monthlyPots, potBudget, potRest, savingsBalance } from '../../domain/ledger';
 import type { Month, Pot } from '../../domain/model';
 import { Icon } from '../../ui/Icons';
-import { PotTile } from '../pots/PotTile';
+import { GoalTile, PotTile, goalLevel } from '../pots/PotTile';
 import { tileColumns, tileSpans } from '../pots/tiles';
 
 /** One id moved to the place of another. */
@@ -16,8 +17,18 @@ function moveTo(ids: readonly string[], id: string, over: string): string[] {
   return next;
 }
 
+/** What is not pinned, in words: "Ein weiterer Topf", "3 weitere Töpfe und Ziele". */
+function unpinnedText(unpinned: readonly Pot[], nonePinned: boolean): string {
+  if (nonePinned) return 'Nichts ist an „Heute“ angeheftet. Unter „Alle Töpfe“ steht alles.';
+  const goals = unpinned.filter((p) => p.kind === 'goal').length;
+  const n = unpinned.length;
+  if (n === 1) return goals ? 'Ein weiteres Sparziel steht unter „Alle Töpfe“.' : 'Ein weiterer Topf steht unter „Alle Töpfe“.';
+  const what = goals === n ? 'Sparziele' : goals === 0 ? 'Töpfe' : 'Töpfe und Ziele';
+  return `${n} weitere ${what} stehen unter „Alle Töpfe“.`;
+}
+
 /**
- * The pots on Heute as tiles. With the arrange button in the corner the
+ * The pots on Heute as tiles, and the savings goals among them. With the arrange button in the corner the
  * tiles are moved by dragging (or with the arrow keys), set wide or narrow,
  * and taken off Heute; pots not pinned can be pinned again below.
  */
@@ -38,7 +49,8 @@ export function PotTiles({ month, pots }: { month: Month; pots: Pot[] }) {
     shown.map((p) => !!p.wide),
     columns,
   );
-  const noPots = monthlyPots(h).length === 0;
+  const hasGoals = pots.some((p) => p.kind === 'goal');
+  const noPots = monthlyPots(h).length === 0 && !hasGoals;
 
   const save = async (ids: string[]) => {
     if (ids.join() !== pinned.map((p) => p.id).join()) await act((x) => reorderPots(x, ids));
@@ -90,7 +102,7 @@ export function PotTiles({ month, pots }: { month: Month; pots: Pot[] }) {
   return (
     <section className={arranging ? 'card is-arranging' : 'card'} aria-labelledby="pots-today">
       <div className="card-head">
-        <h2 id="pots-today">Töpfe</h2>
+        <h2 id="pots-today">{hasGoals ? 'Töpfe und Ziele' : 'Töpfe'}</h2>
         {arranging ? (
           <button type="button" className="text-link link-like" onClick={() => setArranging(false)}>
             Anordnen beenden
@@ -119,15 +131,28 @@ export function PotTiles({ month, pots }: { month: Month; pots: Pot[] }) {
             <div className={columns === 3 ? 'pot-tiles many' : 'pot-tiles'}>
               {shown.map((p, i) => {
                 const span = spans[i]!;
-                const rest = potRest(h, month, p.id);
-                const budget = potBudget(month, p.id);
+                const goal = p.kind === 'goal';
+                const rest = goal ? savingsBalance(h, p.id) : potRest(h, month, p.id);
+                const budget = goal ? (p.target ?? 0) : potBudget(month, p.id);
+                if (!arranging && goal)
+                  return (
+                    <GoalTile
+                      key={p.id}
+                      to={`/toepfe/${p.id}`}
+                      name={p.name}
+                      saved={rest}
+                      target={p.target}
+                      until={p.targetMonth && p.targetMonth >= month.id ? monthLong(p.targetMonth) : undefined}
+                      span={span}
+                    />
+                  );
                 if (!arranging) return <PotTile key={p.id} to={`/toepfe/${p.id}`} name={p.name} rest={rest} budget={budget} span={span} />;
-                const level = budget > 0 ? Math.max(0, Math.min(1, rest / budget)) : 0;
+                const level = goal ? goalLevel(rest, p.target) : budget > 0 ? Math.max(0, Math.min(1, rest / budget)) : 0;
                 return (
                   <div key={p.id} className="pot-tile-slot" data-tile={p.id} style={span > 1 ? { gridColumn: `span ${span}` } : undefined}>
                     <button
                       type="button"
-                      className={dragging === p.id ? 'pot-tile is-arranged is-dragging' : 'pot-tile is-arranged'}
+                      className={`pot-tile is-arranged${goal ? ' is-goal' : ''}${dragging === p.id ? ' is-dragging' : ''}`}
                       aria-label={`${p.name} verschieben`}
                       aria-describedby="arrange-hint"
                       onPointerDown={(e) => down(e, p.id)}
@@ -183,13 +208,7 @@ export function PotTiles({ month, pots }: { month: Month; pots: Pot[] }) {
             </div>
           )}
           {!arranging && unpinned.length > 0 && (
-            <p className="list-empty">
-              {pinned.length === 0
-                ? 'Kein Topf ist an „Heute“ angeheftet. Unter „Alle Töpfe“ stehen alle.'
-                : unpinned.length === 1
-                  ? 'Ein weiterer Topf steht unter „Alle Töpfe“.'
-                  : `${unpinned.length} weitere Töpfe stehen unter „Alle Töpfe“.`}
-            </p>
+            <p className="list-empty">{unpinnedText(unpinned, pinned.length === 0)}</p>
           )}
         </>
       )}

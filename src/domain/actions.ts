@@ -340,10 +340,10 @@ export function reorderPots(h: Household, ids: readonly string[]): Household {
   return { ...h, pots: h.pots.map((p) => (place.has(p.id) && place.get(p.id) !== p.order ? { ...p, order: place.get(p.id)! } : p)) };
 }
 
-/** How a running pot shows on Heute: pinned or not, and as a wide tile. */
+/** How a running pot or a savings goal shows on Heute: pinned or not, and as a wide tile. */
 export function setPotTile(h: Household, id: string, tile: { pinned: boolean; wide: boolean }): Household {
   const pot = potById(h, id);
-  if (!pot || pot.kind !== 'monthly') throw new RuleError('Nur ein Topf des Monats steht auf „Heute“.');
+  if (!pot || pot.kind === 'reserve') throw new RuleError('Auf „Heute“ stehen die Töpfe des Monats und die Sparziele.');
   const changed = { ...pot };
   if (tile.pinned) delete changed.unpinned;
   else changed.unpinned = true;

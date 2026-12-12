@@ -13,6 +13,8 @@ import {
   givingStatus,
   openMonth,
   potRest,
+  byOrder,
+  goalPots,
   potsOfMonth,
   restsTotal,
 } from '../../domain/ledger';
@@ -76,7 +78,8 @@ export function TodayPage() {
   const openSum = openFixed.reduce((a, s) => a + s.item.amount, 0);
   const days = [...new Set(openFixed.map((s) => s.item.day))];
   const free = freeMoney(h, month);
-  const pots = potsOfMonth(h, month).filter((p) => !p.archived || potRest(h, month, p.id) !== 0);
+  // The goals stand among the pots, in the one order of all pots.
+  const pots = [...potsOfMonth(h, month).filter((p) => !p.archived || potRest(h, month, p.id) !== 0), ...goalPots(h)].sort(byOrder);
 
   return (
     <>

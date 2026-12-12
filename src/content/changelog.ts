@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-12',
+    title: 'Sparziele auf „Heute“',
+    changes: [
+      { area: 'Heute', text: 'Die Sparziele stehen jetzt als Kacheln zwischen den Töpfen. Was gespart ist, füllt die Kachel von unten, bis das Ziel erreicht ist; darunter steht, wie viel von welchem Betrag und, solange es vor dir liegt, bis wann. Ihr Rand ist gestrichelt wie alles Zurückgelegte.' },
+      { area: 'Heute', text: 'Ein Sparziel ordnest du an wie einen Topf: verschieben, breit oder schmal stellen, von „Heute“ lösen. Die Rücklage hat kein Ziel und bleibt unter „Töpfe und Ziele“.' },
+    ],
+  },
+  {
     version: '0.12.1',
     date: '2026-12-12',
     title: 'Fenster und Leiste mit offener Tastatur',

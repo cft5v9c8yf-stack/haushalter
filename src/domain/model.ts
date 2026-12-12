@@ -44,9 +44,9 @@ export interface Pot {
   buffer?: boolean;
   /** No longer planned or offered; its history stays. */
   archived?: boolean;
-  /** Running pot: not pinned to Heute (shown under "Alle Töpfe" only). */
+  /** Running pot or savings goal: not pinned to Heute (shown under "Alle Töpfe" only). */
   unpinned?: boolean;
-  /** Running pot: its tile on Heute takes two places in the grid. */
+  /** Running pot or savings goal: its tile on Heute takes two places in the grid. */
   wide?: boolean;
   createdAt: string;
 }

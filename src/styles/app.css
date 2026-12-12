@@ -258,6 +258,11 @@ button.link-like {
   color: var(--ink);
   text-decoration: none;
 }
+/* A savings goal: dashed like everything put aside, filling up as it is saved. */
+.pot-tile.is-goal {
+  border: 1.5px dashed var(--field-line);
+  background: transparent;
+}
 .pot-tile-fill {
   position: absolute;
   left: 0;
