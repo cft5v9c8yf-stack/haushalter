@@ -368,7 +368,7 @@ export function SetupPage() {
                     <AmountField label="Plan im Monat" cents={p.plan} onCents={(plan) => upd({ plan })} />
                     <AmountField label={`Schon ausgegeben`} cents={p.spent} onCents={(spent) => upd({ spent })} />
                   </div>
-                  {p.buffer && <p className="field-hint">Für Unvorhergesehenes. Hier landet auch ein Ausgleich, wenn Konto oder Bargeld beim Abgleich nicht stimmen.</p>}
+                  {p.buffer && <p className="field-hint">Für Unvorhergesehenes, auch wenn du ihn umbenennst. Hier landet auch ein Ausgleich, wenn Konto oder Bargeld beim Abgleich nicht stimmen.</p>}
                 </section>
               );
             })}
@@ -515,9 +515,11 @@ export function SetupPage() {
               </div>
             </section>
             <p className="hint">
-              {preview.notDistributed >= 0
-                ? 'Was noch nicht verteilt ist, verteilst du beim Abschluss des Monats mit, oder du legst es vorher zurück.'
-                : `In den Töpfen ist ${formatEuro(-preview.notDistributed)} mehr geplant, als da ist. Du kannst die Pläne ändern oder es beim Abschluss ausgleichen.`}
+              {d.accounts.every((a) => a.balance === null)
+                ? 'Trag oben ein, was heute auf dem Konto und in bar da ist.'
+                : preview.notDistributed >= 0
+                  ? 'Was noch nicht verteilt ist, verteilst du beim Abschluss des Monats mit, oder du legst es vorher zurück.'
+                  : `Es ist ${formatEuro(-preview.notDistributed)} mehr verplant, als da ist: in den Töpfen, im Zurückgelegten und bei dem, was noch offen ist. Du kannst die Pläne ändern oder es beim Abschluss ausgleichen.`}
             </p>
             <div className="button-row" style={{ marginTop: 18 }}>
               <button type="button" className="btn" onClick={() => go(4)}>

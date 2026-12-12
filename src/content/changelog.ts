@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.9',
+    date: '2026-12-12',
+    title: 'Klarere Einrichtung',
+    changes: [
+      { area: 'Einrichtung', text: 'Im letzten Schritt steht der Hinweis, dass mehr verplant ist als da ist, erst, wenn du einen Kontostand eingegeben hast. Er nennt jetzt alles, was mitzählt: Töpfe, Zurückgelegtes und was noch offen ist.' },
+      { area: 'Einrichtung', text: 'Beim Topf für Unvorhergesehenes steht, dass er es bleibt, auch wenn du ihn umbenennst.' },
+    ],
+  },
+  {
     version: '0.15.8',
     date: '2026-12-12',
     title: 'Kleinigkeiten aus dem Durchgang',
