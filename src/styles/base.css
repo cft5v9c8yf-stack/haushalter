@@ -320,6 +320,23 @@ html.is-typing nav.tabs {
 html.is-typing {
   --tabbar-height: 0px;
 }
+/* While the page is scrolled, the bar slides down out of the way and comes
+   back when the page rests (src/app/useScrollAside.ts). */
+nav.tabs {
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease;
+}
+html.is-scrolling nav.tabs {
+  transform: translateY(calc(100% + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.is-scrolling nav.tabs {
+    transform: none;
+  }
+}
 /* Without blur the glass would be hard to read over text: then it is opaque. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   nav.tabs {

@@ -13,6 +13,156 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.9',
+    date: '2026-12-12',
+    title: 'Klarere Einrichtung',
+    changes: [
+      { area: 'Einrichtung', text: 'Im letzten Schritt steht der Hinweis, dass mehr verplant ist als da ist, erst, wenn du einen Kontostand eingegeben hast. Er nennt jetzt alles, was mitzählt: Töpfe, Zurückgelegtes und was noch offen ist.' },
+      { area: 'Einrichtung', text: 'Beim Topf für Unvorhergesehenes steht, dass er es bleibt, auch wenn du ihn umbenennst.' },
+    ],
+  },
+  {
+    version: '0.15.8',
+    date: '2026-12-12',
+    title: 'Kleinigkeiten aus dem Durchgang',
+    changes: [
+      { area: 'Feste Kosten', text: 'Eine feste Ausgabe, die noch nicht im laufenden Monat steht, zeigt neben „Im … einplanen“ jetzt auch ihren Betrag.' },
+      { area: 'Sparziele', text: 'Der Hinweis zum Ausgeben aus dem Zurückgelegten nennt jetzt die richtige Stelle beim Eintragen: „Aus welchem Topf?“.' },
+      { area: 'Kassenbuch', text: 'Eine Ausgabe aus einem Sparziel trägt klein den Zusatz „aus dem Zurückgelegten“.' },
+      { area: 'Eintragen', text: 'Beim Umbuchen mit zwei Konten ist das Zielkonto schon gewählt.' },
+      { area: 'Darstellung', text: 'Auf sehr schmalen Geräten passen die vier Arten des Eintrags nebeneinander.' },
+    ],
+  },
+  {
+    version: '0.15.7',
+    date: '2026-12-12',
+    title: 'Einnahmen und Ausgaben im Kassenbuch',
+    changes: [
+      { area: 'Kassenbuch', text: 'Die Spalten heißen jetzt „Einnahmen“ und „Ausgaben“ statt „Haben“ und „Soll“. So kann nichts verwechselt werden: Auf dem Kontoauszug der Bank stehen Soll und Haben genau umgekehrt wie im eigenen Kassenbuch.' },
+    ],
+  },
+  {
+    version: '0.15.6',
+    date: '2026-12-12',
+    title: 'Kassenbuch ab dem Tag der Einrichtung',
+    changes: [
+      { area: 'Kassenbuch', text: 'Das Kassenbuch beginnt am Tag der Einrichtung mit dem Stand, den du dort angegeben hast. Was davor abgebucht wurde, steckt schon in diesem Stand und steht nicht noch einmal als Zeile da. Danach folgen nur noch echte Einträge.' },
+      { area: 'Kassenbuch', text: 'Ein Konto, das du später hinzufügst, beginnt an dem Tag, an dem du es anlegst, mit seinem Anfangsbestand.' },
+      { area: 'Kassenbuch', text: 'Unter dem ersten Saldo steht klein, woher er kommt: Anfangsbestand bei der Einrichtung, Anfangsbestand eines neuen Kontos oder Vortrag aus dem Vormonat.' },
+      { area: 'Eintragen', text: 'Ein Eintrag kann nicht vor dem Tag der Einrichtung liegen, und bei einem später angelegten Konto nicht vor dessen erstem Tag. Was davor war, steckt schon im Anfangsbestand.' },
+    ],
+  },
+  {
+    version: '0.15.5',
+    date: '2026-12-12',
+    title: 'Rate ab dem nächsten Monat',
+    changes: [
+      { area: 'Sparziele', text: 'Im Monat der Einrichtung steht bei einem Sparziel und der Rücklage „Rate ab Januar“ statt „Rate im Dezember“: Die Rate zählt erst ab dem nächsten Monat.' },
+      { area: 'Einrichtung', text: 'Bei der Spende ist „Im Dezember schon gegeben“ nicht mehr vorab angehakt. Du entscheidest selbst, wie bei den festen Kosten; ohne Haken gibst du sie unter „Heute“.' },
+    ],
+  },
+  {
+    version: '0.15.4',
+    date: '2026-12-12',
+    title: 'Fehler aus dem Durchgang behoben',
+    changes: [
+      { area: 'Eintragen', text: 'Wer bei „Wofür“ etwas tippt und gleich auf „Eintragen“ tippt, trifft den Knopf jetzt beim ersten Mal; vorher schob sich eine Zeile mit Vorschlägen dazwischen.' },
+      { area: 'Töpfe', text: 'Zurücklegen aus einem Topf nimmt nur, was dort noch da ist, und gilt nur für diesen Monat. Beim nächsten Planen stehen wieder der alte Plan und die alte Rate vor.' },
+      { area: 'Heute', text: '„Noch nicht verteilt“ öffnet jetzt ein Fenster, in dem du das Geld gleich für ein Sparziel oder die Rücklage zurücklegst.' },
+      { area: 'Monat', text: 'Abschließen geht in den letzten fünf Tagen des Monats, beim Dezember ab dem 27. Ist der Januar dann schon geplant, sagen „Heute“ und „Woche“, dass er erst am 1. Januar beginnt.' },
+      { area: 'Woche', text: 'In der letzten Woche des Monats steht bei „Pro Woche“ nie mehr als noch im Topf ist. Was du bei der Einrichtung als schon ausgegeben eingetragen hast, zählt nicht mehr in die Woche der Einrichtung und wird nicht als Tag vorgeschlagen.' },
+    ],
+  },
+  {
+    version: '0.15.3',
+    date: '2026-12-12',
+    title: 'Bargeld',
+    changes: [
+      { area: 'Überall', text: 'Was du bar in der Hand hast, heißt jetzt „Bargeld“ statt „Geldbeutel“: auf „Heute“, beim Eintragen, im Kontostand, im Kassenbuch und beim Abgleich.' },
+    ],
+  },
+  {
+    version: '0.15.2',
+    date: '2026-12-12',
+    title: 'Ruhigere Summenzeile',
+    changes: [
+      { area: 'Darstellung', text: 'Über einer Summe, etwa „Zusammen“ unter „Wofür es bestimmt ist“, steht nur noch ein feiner Strich statt eines doppelten schwarzen.' },
+    ],
+  },
+  {
+    version: '0.15.1',
+    date: '2026-12-12',
+    title: 'Kredit ändern',
+    changes: [
+      { area: 'Feste Kosten', text: 'Auch ein Darlehen hat unter „Darlehen und Raten“ die drei Punkte. „Ändern“ öffnet Rate, Betrag insgesamt, schon Abbezahltes, erste und letzte Rate und Zinssatz; „Archivieren“ legt es ab.' },
+    ],
+  },
+  {
+    version: '0.15.0',
+    date: '2026-12-12',
+    title: 'Kassenbuch',
+    changes: [
+      { area: 'Kontostand', text: 'Neu unter „Kontostand“: das Kassenbuch, für jedes Konto und den Geldbeutel. Es steht da wie auf Papier: Datum, Beschreibung, Haben (Einnahmen), Soll (Ausgaben) und der Saldo nach jeder Zeile, oben der Saldo am Monatsanfang, unten der Stand heute oder der Endsaldo des Monats.' },
+      { area: 'Kontostand', text: 'Mit den Pfeilen blätterst du Monat für Monat zurück. Der Endsaldo eines Monats ist der Saldo am Anfang des nächsten; so lässt sich jede Zeile mit dem Kontoauszug vergleichen.' },
+    ],
+  },
+  {
+    version: '0.14.0',
+    date: '2026-12-12',
+    title: 'Menü bei den festen Kosten',
+    changes: [
+      { area: 'Feste Kosten', text: 'Hinter jeder festen Ausgabe stehen drei Punkte. Darüber heftest du sie an, änderst sie oder archivierst sie.' },
+      { area: 'Feste Kosten', text: 'Angeheftete feste Kosten stehen oben in ihrer Liste, auch im laufenden Monat, und tragen eine Nadel vor dem Namen.' },
+      { area: 'Feste Kosten', text: '„Nicht mehr eingeplant“ heißt jetzt „Archiviert“. Von dort planst du eine feste Ausgabe wieder ein.' },
+    ],
+  },
+  {
+    version: '0.13.2',
+    date: '2026-12-12',
+    title: 'Sparziel füllt sich von links',
+    changes: [{ area: 'Heute', text: 'Die Kachel eines Sparziels füllt sich jetzt von links nach rechts, so weit wie gespart ist. Die Töpfe leeren sich weiter von oben nach unten.' }],
+  },
+  {
+    version: '0.13.1',
+    date: '2026-12-12',
+    title: 'Abstand beim Konto',
+    changes: [{ area: 'Kontostand', text: '„Namen speichern“ steht beim Konto nicht mehr direkt am Namensfeld, sondern mit Abstand darunter.' }],
+  },
+  {
+    version: '0.13.0',
+    date: '2026-12-12',
+    title: 'Sparziele auf „Heute“',
+    changes: [
+      { area: 'Heute', text: 'Die Sparziele stehen jetzt als Kacheln zwischen den Töpfen. Was gespart ist, füllt die Kachel von unten, bis das Ziel erreicht ist; darunter steht, wie viel von welchem Betrag und, solange es vor dir liegt, bis wann. Ihr Rand ist gestrichelt wie alles Zurückgelegte.' },
+      { area: 'Heute', text: 'Ein Sparziel ordnest du an wie einen Topf: verschieben, breit oder schmal stellen, von „Heute“ lösen. Die Rücklage hat kein Ziel und bleibt unter „Töpfe und Ziele“.' },
+    ],
+  },
+  {
+    version: '0.12.1',
+    date: '2026-12-12',
+    title: 'Fenster und Leiste mit offener Tastatur',
+    changes: [
+      { area: 'Fenster', text: 'Ein Fenster wie „Konto hinzufügen“ schiebt sich jetzt über die Tastatur, statt dahinter zu verschwinden. Das Feld, in dem du schreibst, bleibt sichtbar.' },
+      { area: 'Leiste', text: 'Schließt du ein Fenster, während die Tastatur offen ist, kommt die Leiste unten wieder.' },
+    ],
+  },
+  {
+    version: '0.12.0',
+    date: '2026-12-12',
+    title: 'Tags und Auswertungen',
+    changes: [
+      { area: 'Eintragen', text: 'Unter „Wofür“ vergibst du jetzt Tags, auch mehrere, etwa „Aldi“ und „Geburtstag“. Ein Komma oder die Eingabetaste schließt einen Tag ab. Darunter stehen die Tags, die du in diesem Topf am häufigsten verwendest, beim Tippen die passenden; ein Tipp übernimmt sie.' },
+      { area: 'Eintragen', text: 'Was du bisher unter „Wofür“ geschrieben hast, ist zum Tag geworden. Stand dort „Aldi, Brot“, sind es zwei Tags.' },
+      { area: 'Mehr', text: 'Neu unter „Mehr“: Auswertungen. Wähle einen oder mehrere Tags und einen Zeitraum, und du siehst, wie viel dafür ausgegeben wurde, Monat für Monat, und die Einträge dazu. Eine Erstattung mit dem Tag wird abgezogen.' },
+      { area: 'Eintragen', text: 'Der Knopf zum Eintragen ist nie mehr grau. Fehlt noch etwas, etwa der Topf, sagt die App beim Tippen, was fehlt, und springt an die Stelle.' },
+      { area: 'Mehr', text: 'Der Verlauf einer Auswertung ist ein Säulendiagramm: die Monate nebeneinander, die Beträge nach oben, die Säulen durch eine Linie verbunden. Ein Tipp auf einen Monat zeigt seinen Betrag.' },
+      { area: 'Listen', text: 'Ein Eintrag steht in der Woche und im Topf in einer Zeile; was nicht hineinpasst, endet mit drei Punkten.' },
+      { area: 'Leiste', text: 'Beim Scrollen gleitet die Leiste unten weg, damit du die Seite ganz siehst. Hältst du an, ist sie gleich wieder da.' },
+      { area: 'Mehr', text: 'Eine Auswertung speicherst du unter einem Namen, etwa „Aldi im Jahr“. Gespeichert öffnet sie mit dem Ergebnis; mit „Ändern“ wählst du Tags und Zeitraum neu. „Dieser Monat“ ist auch nächsten Monat der laufende.' },
+      { area: 'Sichern', text: 'Die Sicherung enthält Tags und gespeicherte Auswertungen. Ältere Sicherungen lassen sich weiter laden.' },
+    ],
+  },
+  {
     version: '0.11.0',
     date: '2026-12-12',
     title: 'Eintragen im eigenen Fenster',

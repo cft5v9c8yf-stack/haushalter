@@ -2,7 +2,7 @@
  * A loan or instalment plan at a glance: a bar of what is repaid and what is
  * open, and the figures. Documentation only: no target, no celebration.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAct } from '../../app/useAct';
 import { setLoanOpen } from '../../domain/actions';
 import { monthLong } from '../../domain/dates';
@@ -20,7 +20,7 @@ export function LoanBar({ repaid, open }: { repaid: Cents; open: Cents }) {
   );
 }
 
-export function LoanCard({ s, withStatement }: { s: LoanStatus; withStatement?: boolean }) {
+export function LoanCard({ s, withStatement, menu }: { s: LoanStatus; withStatement?: boolean; menu?: ReactNode }) {
   const [sheet, setSheet] = useState(false);
   const { fixedCost: f, loan } = s;
   const rhythm = f.rhythm === 'yearly' ? 'im Jahr' : 'im Monat';
@@ -36,7 +36,10 @@ export function LoanCard({ s, withStatement }: { s: LoanStatus; withStatement?: 
     <div className="loan">
       <div className="kv">
         <span className="plan-name">{f.name}</span>
-        <span className="num">{formatEuro(s.open)} offen</span>
+        <span className="loan-end">
+          <span className="num">{formatEuro(s.open)} offen</span>
+          {menu}
+        </span>
       </div>
       <LoanBar repaid={s.repaid} open={s.open} />
       <div className="loan-legend">

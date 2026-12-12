@@ -7,6 +7,7 @@ import {
   addFixedToOpenMonth,
   confirmFixed,
   setFixedCostArchived,
+  setFixedCostPinned,
   setFixedDropped,
   unconfirmFixed,
   updateFixedCost,
@@ -22,6 +23,7 @@ import { DaySelect, MonthOfYearSelect } from '../../ui/DaySelect';
 import { Icon } from '../../ui/Icons';
 import { MonthSelect } from '../../ui/MonthSelect';
 import { PageHead } from '../../ui/PageHeader';
+import { RowMenu } from '../../ui/RowMenu';
 import { LoanCard } from './LoanCard';
 
 /** The day a confirmation is booked on: today in the running month, else the day it was due. */
@@ -301,10 +303,10 @@ function TemplateSheet({ fixed, onClose }: { fixed?: FixedCost; onClose: () => v
             className="btn wide"
             style={{ marginTop: 10 }}
             onClick={async () => {
-              if (await act((x) => setFixedCostArchived(x, fixed.id, true), 'Nicht mehr eingeplant')) onClose();
+              if (await act((x) => setFixedCostArchived(x, fixed.id, true), 'Archiviert')) onClose();
             }}
           >
-            Nicht mehr einplanen
+            Archivieren
           </button>
         )}
       </form>
@@ -312,18 +314,29 @@ function TemplateSheet({ fixed, onClose }: { fixed?: FixedCost; onClose: () => v
   );
 }
 
-function TemplateRow({ f, onOpen, extra }: { f: FixedCost; onOpen: () => void; extra?: ReactNode }) {
+function TemplateRow({ f, onOpen, extra, menu }: { f: FixedCost; onOpen: () => void; extra?: ReactNode; menu?: ReactNode }) {
   const when = f.rhythm === 'yearly' ? `Am ${f.day}. ${monthName(f.month!)}` : `Am ${f.day}.`;
   return (
     <div className="list-row">
       <button type="button" className="list-main link-like" onClick={onOpen}>
-        <span className="list-title">{f.name}</span>
-        <span className="list-meta">{when}</span>
+        <span className="list-title">
+          {f.pinned && (
+            <span className="pinned">
+              <Icon name="pin" size={16} plain label="angeheftet" />
+            </span>
+          )}
+          {f.name}
+        </span>
+        <span className="list-meta">{extra ? `${when} · ${formatEuro(f.amount)}` : when}</span>
       </button>
       {extra ?? <span className="list-end num">{formatEuro(f.amount)}</span>}
+      {menu}
     </div>
   );
 }
+
+/** Pinned fixed costs first; otherwise the order stays as it is. */
+const pinnedFirst = <T,>(list: T[], pinned: (x: T) => boolean): T[] => [...list.filter(pinned), ...list.filter((x) => !pinned(x))];
 
 export function FixedCostsPage() {
   const h = useHousehold();
@@ -331,18 +344,39 @@ export function FixedCostsPage() {
   const month = openMonth(h);
   const [item, setItem] = useState<string | null>(null);
   const [template, setTemplate] = useState<string | 'new' | null>(null);
-  const status = month ? fixedStatus(h, month) : [];
+  const isPinned = (id: string) => !!h.fixedCosts.find((f) => f.id === id)?.pinned;
+  const status = month ? pinnedFirst(fixedStatus(h, month), (s) => isPinned(s.item.fixedCostId)) : [];
   const paid = sum(status.filter((s) => s.state === 'paid').map((s) => s.paid));
   const open = sum(status.filter((s) => s.state === 'open').map((s) => s.item.amount));
   const active = h.fixedCosts.filter((f) => !f.archived).sort((a, b) => a.day - b.day || a.order - b.order);
-  const monthly = active.filter((f) => f.rhythm === 'monthly');
-  const yearly = active.filter((f) => f.rhythm === 'yearly').sort((a, b) => a.month! - b.month! || a.day - b.day);
+  const monthly = pinnedFirst(
+    active.filter((f) => f.rhythm === 'monthly'),
+    (f) => !!f.pinned,
+  );
+  const yearly = pinnedFirst(
+    active.filter((f) => f.rhythm === 'yearly').sort((a, b) => a.month! - b.month! || a.day - b.day),
+    (f) => !!f.pinned,
+  );
   const archived = h.fixedCosts.filter((f) => f.archived);
   const loanList = loans(h, month?.id);
   // Due this month by the templates, but not in the month's plan (added or changed since).
   const missing = month ? fixedDue(h.fixedCosts, month.id).filter((d) => !month.fixed.some((x) => x.fixedCostId === d.fixedCostId)) : [];
   const itemStatus = status.find((s) => s.item.fixedCostId === item);
   const templateFixed = template && template !== 'new' ? h.fixedCosts.find((f) => f.id === template) : undefined;
+
+  const menu = (f: FixedCost) => (
+    <RowMenu
+      label={`Mehr zu ${f.name}`}
+      items={[
+        {
+          label: f.pinned ? 'Lösen' : 'Anheften',
+          onSelect: () => void act((x) => setFixedCostPinned(x, f.id, !f.pinned), f.pinned ? 'Gelöst' : 'Angeheftet'),
+        },
+        { label: 'Ändern', onSelect: () => setTemplate(f.id) },
+        { label: 'Archivieren', onSelect: () => void act((x) => setFixedCostArchived(x, f.id, true), 'Archiviert') },
+      ]}
+    />
+  );
 
   const addToMonth = (f: FixedCost) =>
     month && (
@@ -384,7 +418,13 @@ export function FixedCostsPage() {
       <section className="list" aria-label="Jeden Monat">
         {monthly.length === 0 && <p className="list-empty">Noch keine feste Ausgabe.</p>}
         {monthly.map((f) => (
-          <TemplateRow key={f.id} f={f} onOpen={() => setTemplate(f.id)} extra={missing.some((m) => m.fixedCostId === f.id) ? addToMonth(f) : undefined} />
+          <TemplateRow
+            key={f.id}
+            f={f}
+            onOpen={() => setTemplate(f.id)}
+            extra={missing.some((m) => m.fixedCostId === f.id) ? addToMonth(f) : undefined}
+            menu={menu(f)}
+          />
         ))}
       </section>
 
@@ -395,7 +435,13 @@ export function FixedCostsPage() {
       <section className="list" aria-label="Einmal im Jahr">
         {yearly.length === 0 && <p className="list-empty">Keine jährliche Ausgabe.</p>}
         {yearly.map((f) => (
-          <TemplateRow key={f.id} f={f} onOpen={() => setTemplate(f.id)} extra={missing.some((m) => m.fixedCostId === f.id) ? addToMonth(f) : undefined} />
+          <TemplateRow
+            key={f.id}
+            f={f}
+            onOpen={() => setTemplate(f.id)}
+            extra={missing.some((m) => m.fixedCostId === f.id) ? addToMonth(f) : undefined}
+            menu={menu(f)}
+          />
         ))}
       </section>
       {loanList.length > 0 && (
@@ -406,7 +452,7 @@ export function FixedCostsPage() {
           </div>
           <section className="card" aria-label="Darlehen und Raten">
             {loanList.map((l) => (
-              <LoanCard key={l.fixedCost.id} s={l} withStatement />
+              <LoanCard key={l.fixedCost.id} s={l} withStatement menu={menu(l.fixedCost)} />
             ))}
           </section>
         </>
@@ -423,8 +469,8 @@ export function FixedCostsPage() {
 
       {archived.length > 0 && (
         <>
-          <h2>Nicht mehr eingeplant</h2>
-          <section className="list" aria-label="Nicht mehr eingeplant">
+          <h2>Archiviert</h2>
+          <section className="list" aria-label="Archiviert">
             {archived.map((f) => (
               <TemplateRow
                 key={f.id}

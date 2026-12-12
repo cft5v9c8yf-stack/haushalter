@@ -21,7 +21,8 @@ import {
 } from '../../domain/ledger';
 import type { Household, Month, Pot, SavingsMove } from '../../domain/model';
 import { formatEuro, formatEuroShort, sum, type Cents } from '../../domain/money';
-import { monthsUntil, neededRate } from '../../domain/monthFlow';
+import { bookingLabel } from '../../domain/tags';
+import { isSetupMonth, monthsUntil, neededRate, releasedPlan } from '../../domain/monthFlow';
 import { AmountField, Bar, Seg, Sheet } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
 import { MonthSelect } from '../../ui/MonthSelect';
@@ -329,7 +330,8 @@ function history(h: Household, pot: Pot): HistoryItem[] {
     .filter((b) => (b.kind === 'expense' || b.kind === 'refund') && b.potId === pot.id)
     .map((b) => {
       const word = b.kind === 'refund' ? 'Erstattet' : 'Ausgegeben';
-      return { id: b.id, date: b.date, title: b.note ? `${word} · ${b.note}` : word, amount: -potOutflow(b) };
+      const label = bookingLabel(b);
+      return { id: b.id, date: b.date, title: label ? `${word} · ${label}` : word, amount: -potOutflow(b) };
     });
   return [...moves, ...spent].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }
@@ -345,7 +347,9 @@ function SavingPot({ pot }: { pot: Pot }) {
   const from: MonthId = month?.id ?? monthOf(today);
   const needed = neededRate(h, pot, month ? addMonths(month.id, 1) : from);
   const items = history(h, pot);
-  const rate = month?.rates[pot.id] ?? 0;
+  // In the month of the setup the rate counts from the next month on: say so, with the rate as planned.
+  const firstMonth = month !== undefined && isSetupMonth(h, month);
+  const rate = month ? (firstMonth ? (releasedPlan(h, month).rates[pot.id] ?? 0) : (month.rates[pot.id] ?? 0)) : 0;
   const goal = pot.kind === 'goal';
 
   return (
@@ -388,7 +392,7 @@ function SavingPot({ pot }: { pot: Pot }) {
         )}
         {month && (
           <div className="kv">
-            <span>Rate im {monthName(month.id)}</span>
+            <span>{firstMonth ? `Rate ab ${monthName(addMonths(month.id, 1))}` : `Rate im ${monthName(month.id)}`}</span>
             <span className="num">{formatEuroShort(rate)}</span>
           </div>
         )}
@@ -419,14 +423,14 @@ function SavingPot({ pot }: { pot: Pot }) {
         {items.map((i) => (
           <div key={i.id} className="list-row">
             <span className="list-main">
-              <span className="list-title">{i.title}</span>
+              <span className="list-title one-line">{i.title}</span>
               <span className="list-meta">{formatNumeric(i.date)}</span>
             </span>
             <span className="list-end num">{formatEuro(i.amount, { sign: true })}</span>
           </div>
         ))}
       </section>
-      <p className="footnote">Ausgeben aus dem Zurückgelegten: unter „Eintragen“ bei „Aus dem Zurückgelegten“.</p>
+      <p className="footnote">Ausgeben aus dem Zurückgelegten: unter „Eintragen“ bei „Aus welchem Topf?“; die Sparziele stehen dort mit gestricheltem Rand.</p>
 
       {sheet === 'goal' && <GoalSheet pot={pot} onClose={() => setSheet(null)} onArchived={() => void navigate('/toepfe', { replace: true })} />}
       {sheet === 'put' && month && <PutAsideSheet pot={pot} month={month} onClose={() => setSheet(null)} />}
@@ -506,10 +510,12 @@ function PutAsideSheet({ pot, month, onClose }: { pot: Pot; month: Month; onClos
   const act = useAct();
   const today = useToday();
   const free = freeMoney(h, month);
-  const sources = monthlyPots(h).filter((p) => (month.plans[p.id] ?? 0) > 0);
+  // From a pot, only what is still there and not more than its plan (0.15.4).
+  const canMove = (id: string) => Math.max(0, Math.min(month.plans[id] ?? 0, potRest(h, month, id)));
+  const sources = monthlyPots(h).filter((p) => canMove(p.id) > 0);
   const [from, setFrom] = useState<string>(free > 0 ? 'free' : (sources[0]?.id ?? 'free'));
   const [amount, setAmount] = useState<Cents | null>(null);
-  const limit = from === 'free' ? free : (month.plans[from] ?? 0);
+  const limit = from === 'free' ? free : canMove(from);
   const date = monthOf(today) === month.id ? today : month.id < monthOf(today) ? `${month.id}-28` : `${month.id}-01`;
   const save = async () => {
     if (!amount) return;
@@ -530,14 +536,14 @@ function PutAsideSheet({ pot, month, onClose }: { pot: Pot; month: Month; onClos
             <option value="free">Noch nicht verteilt ({formatEuro(free)})</option>
             {sources.map((p) => (
               <option key={p.id} value={p.id}>
-                Aus dem Plan von {p.name} ({formatEuro(month.plans[p.id] ?? 0)})
+                Aus {p.name} (noch {formatEuro(canMove(p.id))})
               </option>
             ))}
           </select>
           <p className="field-hint">
             {from === 'free'
               ? 'Was eingegangen und noch nicht verteilt ist.'
-              : `Der Plan von ${potById(h, from)?.name ?? ''} wird um den Betrag kleiner.`}
+              : `Nur in diesem Monat: Der Plan von ${potById(h, from)?.name ?? ''} wird um den Betrag kleiner. Im nächsten Monat gilt wieder der alte Plan.`}
           </p>
         </div>
         <button type="submit" className="btn primary wide" style={{ marginTop: 14 }} disabled={!amount || amount <= 0 || amount > limit}>

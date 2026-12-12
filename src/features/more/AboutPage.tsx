@@ -22,8 +22,8 @@ export function AboutPage() {
       <h2>So rechnet Haushalter</h2>
       <section className="card">
         <p>Jeder Monat beginnt in derselben Reihenfolge: zuerst geben, dann die festen Kosten, dann die Töpfe, dann zurücklegen. Freigegeben wird er, wenn jeder Euro seinen Platz hat.</p>
-        <p>Was du ausgibst, kommt aus einem Topf. Abheben ist keine Ausgabe, nur ein Weg vom Konto in den Geldbeutel. Feste Kosten gehen erst ab, wenn du sie bestätigst.</p>
-        <p style={{ marginBottom: 0 }}>Am Monatsende gleichst du Konto und Geldbeutel ab und entscheidest, was mit den Resten geschieht. Der Durchschnitt zählt nur abgeschlossene Monate.</p>
+        <p>Was du ausgibst, kommt aus einem Topf. Abheben ist keine Ausgabe, nur ein Weg vom Konto zum Bargeld. Feste Kosten gehen erst ab, wenn du sie bestätigst.</p>
+        <p style={{ marginBottom: 0 }}>Am Monatsende gleichst du Konto und Bargeld ab und entscheidest, was mit den Resten geschieht. Der Durchschnitt zählt nur abgeschlossene Monate.</p>
       </section>
 
       <h2>Deine Einträge</h2>

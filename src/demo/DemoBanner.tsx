@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { useStore } from '../data/StoreContext';
-import { exampleDecemberClosed } from '../domain/example';
+import { familyDecemberClosed } from '../domain/exampleFamily';
 import { nextToPlan } from '../domain/monthFlow';
 
 /** The previews only (one file, or the web app under vorschau/): a line that says what this is, and a way into the planning. */
@@ -11,13 +11,13 @@ export function DemoBanner() {
 
   async function planJanuary() {
     localStorage.removeItem('hh:plan');
-    await store.replace(exampleDecemberClosed());
+    await store.replace(familyDecemberClosed());
     void navigate('/monat/planen');
   }
 
   return (
     <p className="demo-banner">
-      Vorschau von Haushalter mit den Beispielzahlen aus dem Konzept.{' '}
+      Vorschau von Haushalter mit einer Beispielfamilie: Eltern und vier Kinder, ein Gehalt und Kindergeld, das Jahr 2026 eingetragen.{' '}
       {__PREVIEW__ ? 'Einträge bleiben in der Vorschau, getrennt von der App.' : 'Einträge bleiben nur in diesem Fenster.'}
       {!planning && (
         <>

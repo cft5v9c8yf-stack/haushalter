@@ -9,8 +9,10 @@ import { addDays, formatMedium, isValidIsoDate, monthName } from '../../domain/d
 import { accountLabel, activeAccounts, balances, expectedStatus, mainAccount, monthlyPots, openMonth, potRest, savingsBalance, savingsPots, tillEffect } from '../../domain/ledger';
 import type { Booking, BookingKind } from '../../domain/model';
 import { formatEuro, formatEuroShort, type Cents } from '../../domain/money';
+import { suggestTags } from '../../domain/tags';
 import { AmountField, Seg } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
+import { TagField } from '../../ui/TagField';
 
 const KINDS: { value: BookingKind; label: string }[] = [
   { value: 'expense', label: 'Ausgabe' },
@@ -88,10 +90,13 @@ export function EntryPage() {
         ? (mainId ?? CASH)
         : CASH,
   );
-  const [toId, setToId] = useState<string | undefined>(editing?.toAccountId);
+  const [toPicked, setToId] = useState<string | undefined>(editing?.toAccountId);
   // From a pot's page the pot comes along preselected.
   const [potId, setPotId] = useState<string | undefined>(editing?.potId ?? state?.potId);
   const [note, setNote] = useState(editing?.note ?? coming?.note ?? '');
+  // Expense and refund: what it was for, as tags; and what is typed for the next one.
+  const [tags, setTags] = useState<string[]>(editing?.tags ?? []);
+  const [tagText, setTagText] = useState('');
   // Expected incomes still to come (and the one this entry brings in).
   const expectedChoices = month
     ? expectedStatus(h, month).filter((x) => x.state === 'open' || (editing && x.booking?.id === editing.id))
@@ -103,16 +108,29 @@ export function EntryPage() {
   const saving = savingsPots(h);
   const pot = potId ? h.pots.find((p) => p.id === potId) : undefined;
   const fromAccount = where === CASH ? mainId : where;
+  // With only one account to transfer to, it is chosen already.
+  const targets = accounts.filter((a) => a.id !== fromAccount);
+  const toId = toPicked && toPicked !== fromAccount ? toPicked : targets.length === 1 ? targets[0]!.id : undefined;
   // Expense, income and refund go from or to the wallet or an account.
   const inOut = kind === 'expense' || kind === 'income' || kind === 'refund';
   const toPot = kind === 'expense' || kind === 'refund';
-  const valid =
-    amount !== null &&
-    amount > 0 &&
-    isValidIsoDate(date) &&
-    ((kind !== 'expense' && kind !== 'refund') || !!pot) &&
-    (inOut || !!fromAccount) &&
-    (kind !== 'transfer' || (!!toId && toId !== fromAccount));
+  const tagged = toPot;
+  // What is still missing, said where it is missing once the button was tapped (never a greyed-out button).
+  const missing: { where: 'amount' | 'pot' | 'from' | 'to' | 'date'; text: string } | null =
+    amount === null || amount <= 0
+      ? { where: 'amount', text: 'Gib einen Betrag ein.' }
+      : toPot && !pot
+        ? { where: 'pot', text: kind === 'refund' ? 'Wähle den Topf, in den die Erstattung zurückgeht.' : 'Wähle den Topf, aus dem die Ausgabe geht.' }
+        : !inOut && !fromAccount
+          ? { where: 'from', text: 'Wähle das Konto, von dem das Geld kommt.' }
+          : kind === 'transfer' && (!toId || toId === fromAccount)
+            ? { where: 'to', text: 'Wähle das Konto, auf das das Geld geht.' }
+            : !isValidIsoDate(date)
+              ? { where: 'date', text: 'Wähle einen Tag.' }
+              : null;
+  const valid = missing === null;
+  const [tried, setTried] = useState(false);
+  const shown = tried ? missing : null;
 
   const chooseKind = (k: BookingKind) => {
     setKind(k);
@@ -213,7 +231,17 @@ export function EntryPage() {
   }
 
   const submit = async () => {
-    if (!valid || busy || amount === null) return;
+    if (busy) return;
+    if (!valid || amount === null) {
+      setTried(true);
+      // To the place where something is missing.
+      window.setTimeout(() => {
+        const el = document.querySelector<HTMLElement>('.entry-form [data-missing="true"]');
+        el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+        (el?.matches('input') ? el : el?.querySelector<HTMLElement>('input, button'))?.focus({ preventScroll: true });
+      });
+      return;
+    }
     setBusy(true);
     const input: BookingInput =
       kind === 'transfer'
@@ -228,7 +256,7 @@ export function EntryPage() {
               accountId: where === CASH ? undefined : where,
               potId: toPot ? potId : undefined,
               expectedId: kind === 'income' && expectedId ? expectedId : undefined,
-              note,
+              ...(tagged ? { tags: [...tags, tagText] } : { note }),
             };
     const ok = await act(
       (x) => (editing ? updateBooking(x, editing.id, input) : addBooking(x, input, nowIso())),
@@ -271,8 +299,9 @@ export function EntryPage() {
         >
           {editing && kindSeg}
 
-          <div className="entry-amount">
-            <AmountField label="Betrag" cents={amount} onCents={setAmount} big hideLabel autoFocus={!editing && amount === null} />
+          <div className="entry-amount" data-missing={shown?.where === 'amount' || undefined}>
+            <AmountField label="Betrag" cents={amount} onCents={setAmount} big hideLabel autoFocus={!editing && amount === null} missing={shown?.where === 'amount'} />
+            {shown?.where === 'amount' && <p className="field-error">{shown.text}</p>}
             {!several && inOut && mainId && (
               <Seg
                 label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'}
@@ -324,7 +353,7 @@ export function EntryPage() {
             />
           )}
           {kind === 'withdrawal' && (
-            <p className="field-hint">{several ? 'In den Geldbeutel.' : 'Vom Konto in den Geldbeutel.'} Das ist keine Ausgabe; kein Topf wird berührt.</p>
+            <p className="field-hint">Vom Konto zum Bargeld. Das ist keine Ausgabe; kein Topf wird berührt.</p>
           )}
           {kind === 'transfer' && <p className="field-hint">Von einem Konto auf ein anderes. Das ist keine Ausgabe; kein Topf wird berührt.</p>}
 
@@ -367,7 +396,7 @@ export function EntryPage() {
               <span className="field-label" id="pot-label">
                 {kind === 'refund' ? 'Zurück in den Topf' : 'Aus welchem Topf?'}
               </span>
-              <div className="choice-grid pot-pick" role="group" aria-labelledby="pot-label">
+              <div className="choice-grid pot-pick" role="group" aria-labelledby="pot-label" data-missing={shown?.where === 'pot' || undefined}>
                 {[...running, ...saving].map((p) => (
                   <button
                     key={p.id}
@@ -383,6 +412,7 @@ export function EntryPage() {
                   </button>
                 ))}
               </div>
+              {shown?.where === 'pot' && <p className="field-error">{shown.text}</p>}
             </div>
           )}
 
@@ -393,6 +423,7 @@ export function EntryPage() {
               <input
                 aria-label="Tag"
                 type="date"
+                min={h.settings.openedOn}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 onClick={(e) => {
@@ -404,12 +435,31 @@ export function EntryPage() {
                 }}
               />
             </label>
-            <label className="entry-note">
-              <span className="visually-hidden">{noteLabel}</span>
-              <input id="note" className="input" placeholder={noteLabel} value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" enterKeyHint="done" />
-            </label>
+            {tagged ? (
+              <TagField
+                id="tags"
+                label={kind === 'refund' ? 'Woher (freiwillig)' : 'Wofür (freiwillig)'}
+                placeholder={kind === 'refund' ? 'Woher, z. B. Aldi' : 'Wofür, z. B. Aldi'}
+                tags={tags}
+                text={tagText}
+                suggestions={suggestTags(h, tagText, tags, potId)}
+                onTags={setTags}
+                onText={setTagText}
+              />
+            ) : (
+              <label className="entry-note">
+                <span className="visually-hidden">{noteLabel}</span>
+                <input id="note" className="input" placeholder={noteLabel} value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" enterKeyHint="done" />
+              </label>
+            )}
           </div>
-          {date.slice(0, 7) !== month.id && isValidIsoDate(date) && <p className="field-hint">Der Eintrag zählt zum {monthName(month.id)}, dem Monat, der gerade läuft.</p>}
+          {date.slice(0, 7) !== month.id && isValidIsoDate(date) && (
+            <p className="field-hint">
+              {date.slice(0, 7) < month.id
+                ? `Der Eintrag zählt zum ${monthName(month.id)}; der ${monthName(date.slice(0, 7))} ist schon abgeschlossen.`
+                : `Der Eintrag zählt zum ${monthName(month.id)}, dem Monat, der gerade läuft.`}
+            </p>
+          )}
 
           {(potHint || effect) && (
             <p className="field-hint entry-hint">
@@ -419,7 +469,12 @@ export function EntryPage() {
             </p>
           )}
 
-          <button type="submit" className="btn primary wide" disabled={!valid || busy}>
+          {shown && shown.where !== 'amount' && shown.where !== 'pot' && (
+            <p className="field-error" data-missing="true">
+              {shown.text}
+            </p>
+          )}
+          <button type="submit" className="btn primary wide" disabled={busy}>
             {submitLabel}
           </button>
           {editing && (
@@ -452,12 +507,12 @@ function effectText(
   const acc = (id: string | undefined) => formatEuro(after.accounts[id ?? ''] ?? 0);
   if (several) {
     const parts = tillEffect(b).accounts.map(([id]) => `${name(id)} ${acc(id)}`);
-    if (b.kind === 'withdrawal' || (b.kind !== 'transfer' && b.till === 'cash')) parts.push(`Geldbeutel ${formatEuro(after.cash)}`);
+    if (b.kind === 'withdrawal' || (b.kind !== 'transfer' && b.till === 'cash')) parts.push(`Bargeld ${formatEuro(after.cash)}`);
     return `Danach: ${parts.join(', ')}.`;
   }
-  if (b.kind === 'withdrawal') return `Auf dem Konto bleiben ${acc(b.accountId)}, im Geldbeutel sind dann ${formatEuro(after.cash)}.`;
+  if (b.kind === 'withdrawal') return `Auf dem Konto bleiben ${acc(b.accountId)}, an Bargeld hast du dann ${formatEuro(after.cash)}.`;
   const verb = b.kind === 'expense' ? 'bleiben' : 'sind dann';
-  return b.till === 'cash' ? `Im Geldbeutel ${verb} ${formatEuro(after.cash)}.` : `Auf dem Konto ${verb} ${acc(b.accountId)}.`;
+  return b.till === 'cash' ? `In bar ${verb} ${formatEuro(after.cash)}.` : `Auf dem Konto ${verb} ${acc(b.accountId)}.`;
 }
 
 /** What an income does to "noch nicht verteilt": an expected one only by its difference. */

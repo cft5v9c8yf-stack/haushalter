@@ -23,6 +23,8 @@ export interface Account {
   order: number;
   /** Balance before the first booking (set at setup, or when the account is added). */
   opening: Cents;
+  /** The day it was taken up, at the setup or later: its cash book opens on it (0.15.6). */
+  openedOn?: IsoDate;
   /** No longer used; only with a balance of 0. Its history stays. */
   archived?: boolean;
   createdAt: string;
@@ -44,9 +46,9 @@ export interface Pot {
   buffer?: boolean;
   /** No longer planned or offered; its history stays. */
   archived?: boolean;
-  /** Running pot: not pinned to Heute (shown under "Alle Töpfe" only). */
+  /** Running pot or savings goal: not pinned to Heute (shown under "Alle Töpfe" only). */
   unpinned?: boolean;
-  /** Running pot: its tile on Heute takes two places in the grid. */
+  /** Running pot or savings goal: its tile on Heute takes two places in the grid. */
   wide?: boolean;
   createdAt: string;
 }
@@ -68,6 +70,8 @@ export interface FixedCost {
   accountId?: string;
   /** A loan or instalment plan: the fixed cost is its rate (0.7.0). */
   loan?: Loan;
+  /** Held at the top of its list on "Feste Kosten" (0.14.0). */
+  pinned?: boolean;
   archived?: boolean;
   createdAt: string;
 }
@@ -177,7 +181,16 @@ export interface Booking {
   giving?: boolean;
   /** Expense: the difference found when reconciling, in the pot for the unforeseen. */
   adjustment?: boolean;
+  /** Expense and refund from a pot: what it was for, as tags ("Aldi", "Geburtstag"; 0.12.0). */
+  tags?: string[];
+  /** Income, withdrawal, transfer: a note. Fixed costs, giving, adjustment: the name the app gives it. */
   note?: string;
+  /**
+   * Booked by the setup for what happened before it (giving, debits, what the
+   * pots had spent). The balances entered at the setup already contain it, so
+   * the cash book opens after it (0.15.6).
+   */
+  setup?: true;
   createdAt: string;
 }
 
@@ -193,6 +206,12 @@ export interface SavingsMove {
   /** start: saved before the app; rate: from the month's plan; leftover: a rest at the close; free: from money not yet distributed. */
   source: SavingsSource;
   note?: string;
+  /**
+   * Put aside during the month out of a running pot's plan (0.15.4): that plan
+   * was made smaller and the rate larger for this month only; the next plan
+   * starts from the plan and rate as released.
+   */
+  fromPotId?: string;
   createdAt: string;
 }
 
@@ -201,9 +220,28 @@ export interface Settings {
   setupDone: boolean;
   /** The wallet before the first booking (the accounts keep their own opening). */
   opening: { cash: Cents };
+  /** The day of the setup: the cash books open on it with the balances entered (0.15.6). */
+  openedOn?: IsoDate;
   /** Closed months for the averages (default 3). */
   averageMonths: number;
+  /** Evaluations of tags, saved under a name (0.12.0). */
+  evaluations?: Evaluation[];
   createdAt: string;
+}
+
+/** The period of an evaluation, counted from today, so a saved one stays current; or two fixed days. */
+export type EvaluationPeriod =
+  | { kind: 'month' | 'lastMonth' | 'last3' | 'year' | 'lastYear' | 'last12' }
+  | { kind: 'range'; from: IsoDate; to: IsoDate };
+
+/** What was spent on certain tags in a period (0.12.0). */
+export interface Evaluation {
+  id: string;
+  name: string;
+  tags: string[];
+  /** With several tags: only entries that carry all of them (otherwise any of them). */
+  all?: boolean;
+  period: EvaluationPeriod;
 }
 
 /** What is in each account and in the wallet. */

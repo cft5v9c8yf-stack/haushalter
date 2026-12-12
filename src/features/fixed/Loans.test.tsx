@@ -47,5 +47,16 @@ describe('Darlehen und Raten', () => {
     fireEvent.change(screen.getByLabelText('Noch offen laut Kontoauszug'), { target: { value: '4900' } });
     fireEvent.click(screen.getByRole('button', { name: 'Restschuld übernehmen' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Darlehen und Raten' }).textContent).toContain(nb('Offen 4.900,00 €')));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // The loan is changed from its card: the three dots, then "Ändern".
+    const again = screen.getByRole('region', { name: 'Darlehen und Raten' });
+    fireEvent.click(within(again).getByRole('button', { name: 'Mehr zu Autokredit' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Ändern' }));
+    const edit = screen.getByRole('dialog');
+    expect(within(edit).getByLabelText('Name')).toHaveProperty('value', 'Autokredit');
+    fireEvent.change(within(edit).getByLabelText('Zinssatz in % (freiwillig)'), { target: { value: '3,5' } });
+    fireEvent.click(within(edit).getByRole('button', { name: 'Änderung speichern' }));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Darlehen und Raten' }).textContent).toContain('3,5 % Zinsen'));
   });
 });

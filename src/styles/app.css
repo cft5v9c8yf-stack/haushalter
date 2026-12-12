@@ -258,6 +258,11 @@ button.link-like {
   color: var(--ink);
   text-decoration: none;
 }
+/* A savings goal: dashed like everything put aside, filling up as it is saved. */
+.pot-tile.is-goal {
+  border: 1.5px dashed var(--field-line);
+  background: transparent;
+}
 .pot-tile-fill {
   position: absolute;
   left: 0;
@@ -265,6 +270,12 @@ button.link-like {
   bottom: 0;
   background: var(--tile-fill);
   transition: height 0.3s ease;
+}
+/* A savings goal fills from left to right. */
+.pot-tile-fill.is-across {
+  top: 0;
+  right: auto;
+  transition: width 0.3s ease;
 }
 .pot-tile-text {
   position: relative;
@@ -519,6 +530,14 @@ button.pot-tile.is-arranged .pot-tile-text {
 }
 .seg.full button {
   flex: 1 1 0;
+}
+@media (max-width: 359px) {
+  /* Four choices (Ausgabe, Einnahme, Abheben, Umbuchen) still fit side by side. */
+  .seg.full button {
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 0.8rem;
+  }
 }
 .seg.compact {
   margin: 0;
@@ -821,11 +840,14 @@ select.input {
   white-space: nowrap;
   font-weight: 600;
 }
+/* The sum line replaces the rule of the row above, in the colour of a field line, not black. */
+.kv:has(+ .kv.total) {
+  border-bottom: 0;
+}
 .kv.total {
   font-weight: 600;
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--field-line);
   border-bottom: 0;
-  margin-top: 4px;
 }
 .head-sums {
   display: flex;
@@ -993,8 +1015,10 @@ select.input {
 .sheet {
   width: 100%;
   max-width: var(--content-width);
-  max-height: 92vh;
+  /* Of the visible area: with the keyboard open the backdrop ends above it. */
+  max-height: 92%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--paper);
   border-radius: 18px 18px 0 0;
   padding: 14px calc(var(--gutter) + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
@@ -1443,6 +1467,7 @@ textarea.input {
 }
 .entry-extras {
   display: flex;
+  align-items: flex-start;
   gap: 8px;
 }
 .date-chip {
@@ -1487,4 +1512,392 @@ textarea.input {
   border-radius: 22px;
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* ---------------------------------------------------------------- tags (0.12.0) */
+.tag-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  cursor: text;
+}
+.tag-field:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tag-field input {
+  flex: 1 1 4em;
+  min-width: 0;
+  min-height: 30px;
+  border: 0;
+  padding: 0 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.tag-field input:focus-visible {
+  outline: none;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px 2px 2px 10px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.tag button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.tag button svg {
+  width: 14px;
+  height: 14px;
+}
+.tag-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.entry-extras {
+  flex-wrap: wrap;
+}
+.entry-extras .tag-suggest {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--sans);
+  font-size: 0.88rem;
+}
+.tag-chip svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.tag-chip[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.tag-chip[aria-pressed='true'] svg {
+  color: inherit;
+}.hbar-years .hbar-row {
+  grid-template-columns: 4.4em 1fr auto;
+}
+.field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.field-pair > .field {
+  min-width: 0;
+}
+/* A row of a list in one line: what does not fit ends in an ellipsis. */
+.list-main > .one-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+/* An evaluation: what it counts in one line, the result beneath. */
+.eval-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 12px;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.eval-summary-text {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.eval-setup .field:first-child {
+  margin-top: 0;
+}
+.eval-setup .tag-suggest {
+  margin-top: 10px;
+}
+.eval-result {
+  margin-top: 16px;
+}
+.eval-line {
+  margin: 2px 0 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+/* With tags and not being written in, the empty line for the next one folds away. */
+.tag-field.has-tags:not(:focus-within) input {
+  flex: 0 0 0;
+  width: 0;
+  min-height: 30px;
+  padding: 0;
+}
+/* The course over the months: columns, their tops joined by a line (src/ui/MonthChart.tsx). */
+.month-chart {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.month-chart-readout {
+  min-height: 1.4em;
+  margin: 0 0 6px;
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.month-chart-readout b {
+  color: var(--ink);
+}
+.month-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--sans);
+}
+.month-chart-grid line {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.month-chart-grid text,
+.month-chart-month {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.month-chart-col {
+  fill: var(--icon-gold);
+  transition: opacity 0.15s;
+}
+.month-chart svg.has-chosen .month-chart-col:not(.is-chosen) {
+  opacity: 0.4;
+}
+.month-chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.month-chart-dot {
+  fill: var(--accent);
+  stroke: var(--sheet);
+  stroke-width: 2;
+}
+.month-chart-peak {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.month-chart-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.month-chart-hit:focus {
+  outline: none;
+}
+.month-chart-hit:focus-visible {
+  fill: var(--accent-soft);
+  fill-opacity: 0.35;
+}
+
+/* ------------------------------------------------------------ row menu */
+.row-menu {
+  position: relative;
+  flex: none;
+  margin-right: -10px;
+}
+.row-menu-list {
+  position: absolute;
+  right: 4px;
+  top: calc(100% - 4px);
+  z-index: 20;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+}
+.row-menu-list.is-up {
+  top: auto;
+  bottom: calc(100% - 4px);
+}
+.row-menu-list button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  text-align: left;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: calc(var(--radius-m) - 4px);
+  cursor: pointer;
+}
+.row-menu-list button:hover,
+.row-menu-list button:focus-visible {
+  background: var(--warm-soft);
+  outline: none;
+}
+.list-title .pinned {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 4px;
+  color: var(--icon-gold);
+}
+
+/* ------------------------------------------------------------ cash book */
+.cashbook-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.cashbook-month h2 {
+  margin: 0;
+  flex: 1;
+  text-align: center;
+}
+.cashbook-month .icon-btn:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+/* Like a page of the paper book: ruled lines, a rule between the columns. */
+.cashbook-sheet {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  padding: 4px 0;
+  overflow-x: auto;
+}
+.cashbook {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  line-height: 1.3;
+}
+.cashbook th {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  text-align: center;
+  vertical-align: bottom;
+  white-space: nowrap;
+  padding: 8px 6px 6px;
+  border-bottom: 1.5px solid var(--field-line);
+}
+.cashbook td {
+  padding: 7px 6px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cashbook th + th,
+.cashbook td + td {
+  border-left: 1px solid var(--rule);
+}
+.cashbook .amt {
+  text-align: right;
+  width: 1%;
+}
+.cashbook th.amt {
+  text-align: center;
+}
+.cashbook .nr {
+  color: var(--muted);
+  width: 1%;
+}
+.cashbook td.what {
+  white-space: normal;
+  font-family: var(--serif);
+  font-size: 0.9rem;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.cashbook td.what small {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.cashbook tr.edge td {
+  font-weight: 600;
+}
+.cashbook tr:last-child td {
+  border-bottom: 0;
+}
+/* On a narrow phone the number column steps aside so the description keeps room. */
+@media (max-width: 420px) {
+  .cashbook .nr {
+    display: none;
+  }
+  .cashbook th + th,
+  .cashbook td + td {
+    border-left: 0;
+  }
+  .cashbook th:nth-child(n + 3),
+  .cashbook td:nth-child(n + 3) {
+    border-left: 1px solid var(--rule);
+  }
+  .cashbook th,
+  .cashbook td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .cashbook {
+    font-size: 0.78rem;
+  }
+  .cashbook td.what {
+    font-size: 0.82rem;
+  }
+  .cashbook th,
+  .cashbook td {
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+}
+
+.loan-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }

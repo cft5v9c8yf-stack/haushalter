@@ -11,7 +11,7 @@ export const CASH_KEY = '#cash';
 
 export interface TillRow {
   key: string;
-  /** "Konto", the account's name, or "Geldbeutel". */
+  /** "Konto", the account's name, or "Bargeld". */
   label: string;
   /** Balance according to the app. */
   app: Cents;
@@ -28,7 +28,7 @@ export function tillRows(h: Household): TillRow[] {
   const accounts = activeAccounts(h, true).filter((a) => !a.archived || (b.accounts[a.id] ?? 0) !== 0);
   return [
     ...accounts.map((a) => ({ key: a.id, label: accountLabel(h, a.id), app: b.accounts[a.id] ?? 0, allowNegative: true })),
-    { key: CASH_KEY, label: 'Geldbeutel', app: b.cash, allowNegative: false },
+    { key: CASH_KEY, label: 'Bargeld', app: b.cash, allowNegative: false },
   ];
 }
 

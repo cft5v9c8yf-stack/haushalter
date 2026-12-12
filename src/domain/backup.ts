@@ -6,8 +6,11 @@ import type { Household } from './model';
 import { upgradeHousehold } from './upgrade';
 
 export const BACKUP_FORMAT = 'haushalter';
-/** 1: up to 0.4 (one account). 2: from 0.5.0 (several accounts). Older versions are brought up to date on loading. */
-export const BACKUP_VERSION = 2;
+/**
+ * 1: up to 0.4 (one account). 2: from 0.5.0 (several accounts). 3: from 0.12.0
+ * (tags and evaluations). Older versions are brought up to date on loading.
+ */
+export const BACKUP_VERSION = 3;
 
 export interface Backup {
   format: typeof BACKUP_FORMAT;
@@ -57,6 +60,14 @@ export function readBackup(text: string): Household {
     if (b.kind === 'transfer' && (typeof b.accountId !== 'string' || typeof b.toAccountId !== 'string'))
       throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
     if (b.kind === 'refund' && typeof b.potId !== 'string') throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
+    if (b.tags !== undefined && !(Array.isArray(b.tags) && b.tags.every((t) => typeof t === 'string')))
+      throw new BackupError('Ein Eintrag der Sicherung ist beschädigt.');
+  }
+  if (s.evaluations !== undefined) {
+    if (!Array.isArray(s.evaluations)) throw new BackupError('Eine Auswertung der Sicherung ist beschädigt.');
+    for (const e of s.evaluations as unknown[])
+      if (!isObj(e) || typeof e.id !== 'string' || typeof e.name !== 'string' || !Array.isArray(e.tags) || !isObj(e.period) || typeof e.period.kind !== 'string')
+        throw new BackupError('Eine Auswertung der Sicherung ist beschädigt.');
   }
   for (const m of d.months as unknown[])
     if (!isObj(m) || typeof m.id !== 'string' || !['open', 'closed'].includes(m.status as string) || !isInt(m.giving))

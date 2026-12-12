@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useAct } from '../../app/useAct';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
@@ -11,7 +12,8 @@ import { reconcile } from '../../domain/monthFlow';
 import { AmountField, Sheet } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
-import { tillRows, toBalances, typedFromApp, type TillRow, type Typed } from '../month/tills';
+import { CASH_KEY, tillRows, toBalances, typedFromApp, type TillRow, type Typed } from '../month/tills';
+import { WALLET_PARAM } from './CashBookPage';
 
 function Row({ label, cents, total }: { label: string; cents: Cents; total?: boolean }) {
   return (
@@ -39,12 +41,25 @@ export function BalancePage() {
     <>
       <PageHead title="Kontostand" line="Was da ist und wofür es bestimmt ist" back={{ to: '/mehr', label: 'Mehr' }} />
       <section className="card">
-        <div className="label-caps">Auf {several ? 'den Konten' : 'Konto'} und im Geldbeutel</div>
+        <div className="label-caps">Auf {several ? 'den Konten' : 'dem Konto'} und in bar</div>
         <div className="big-sum">{formatEuro(c.holdings)}</div>
         {tillRows(h).map((r) => (
           <Row key={r.key} label={r.label} cents={r.app} />
         ))}
         {c.expected !== 0 && <Row label="Dazu erwartet, noch nicht eingegangen" cents={c.expected} />}
+      </section>
+
+      <h2>Kassenbuch</h2>
+      <section className="list" aria-label="Kassenbuch">
+        {tillRows(h).map((r) => (
+          <Link key={r.key} className="list-row" to={`/mehr/kontostand/${r.key === CASH_KEY ? WALLET_PARAM : r.key}`}>
+            <span className="list-main">
+              <span className="list-title">{r.label}</span>
+              <span className="list-meta">Einnahmen, Ausgaben und Saldo, Monat für Monat</span>
+            </span>
+            <Icon name="chevronRight" plain />
+          </Link>
+        ))}
       </section>
 
       <h2>Wofür es bestimmt ist</h2>
@@ -67,16 +82,16 @@ export function BalancePage() {
       </section>
       <p className="hint">
         {c.diff === 0
-          ? `Es geht auf: Jeder Euro auf ${konto} und im Geldbeutel hat seinen Platz.`
-          : `Es bleibt ein Unterschied von ${formatEuro(c.diff)}. Das sollte nicht sein; gleich ${several ? 'Konten' : 'Konto'} und Geldbeutel ab.`}
+          ? `Es geht auf: Jeder Euro auf ${konto} und in bar hat seinen Platz.`
+          : `Es bleibt ein Unterschied von ${formatEuro(c.diff)}. Das sollte nicht sein; gleich ${several ? 'Konten' : 'Konto'} und Bargeld ab.`}
       </p>
 
       {month && (
         <>
           <button type="button" className="btn wide" onClick={() => setSheet(true)}>
-            {several ? 'Konten' : 'Konto'} und Geldbeutel abgleichen
+            {several ? 'Konten' : 'Konto'} und Bargeld abgleichen
           </button>
-          <p className="footnote">Wenn {several ? 'ein Kontoauszug' : 'der Kontoauszug'} oder der Geldbeutel nicht zur App passt, wird der Unterschied unter {bufferPot(h)?.name ?? 'Unvorhergesehenes'} ausgeglichen.</p>
+          <p className="footnote">Wenn {several ? 'ein Kontoauszug' : 'der Kontoauszug'} oder das Bargeld nicht zur App passt, wird der Unterschied unter {bufferPot(h)?.name ?? 'Unvorhergesehenes'} ausgeglichen.</p>
         </>
       )}
       <h2>Konten</h2>
@@ -141,6 +156,7 @@ function ReconcileSheet({ rows, onClose }: { rows: TillRow[]; onClose: () => voi
 function AccountSheet({ account, onClose }: { account?: Account; onClose: () => void }) {
   const h = useHousehold();
   const act = useAct();
+  const today = useToday();
   const [name, setName] = useState(account?.name ?? '');
   const [balance, setBalance] = useState<Cents | null>(account ? null : 0);
   const month = openMonth(h);
@@ -155,7 +171,7 @@ function AccountSheet({ account, onClose }: { account?: Account; onClose: () => 
           onSubmit={async (e) => {
             e.preventDefault();
             if (balance === null) return;
-            if (await act((x) => addAccount(x, { name, balance }, nowIso()).household, 'Konto angelegt')) onClose();
+            if (await act((x) => addAccount(x, { name, balance, date: today }, nowIso()).household, 'Konto angelegt')) onClose();
           }}
         >
           <div className="field">
@@ -192,7 +208,7 @@ function AccountSheet({ account, onClose }: { account?: Account; onClose: () => 
           <label htmlFor="account-name">Name</label>
           <input id="account-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </div>
-        <button type="submit" className="btn primary wide" disabled={!name.trim() || name.trim() === account.name}>
+        <button type="submit" className="btn primary wide" style={{ marginTop: 14 }} disabled={!name.trim() || name.trim() === account.name}>
           Namen speichern
         </button>
       </form>

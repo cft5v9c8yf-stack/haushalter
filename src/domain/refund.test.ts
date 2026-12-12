@@ -15,7 +15,7 @@ const pot = (h: Household, name: string) => h.pots.find((p) => p.name === name)!
 const refund = (h: Household, potName: string, amount: number, till: 'account' | 'cash' = 'account') =>
   addBooking(
     h,
-    { date: '2026-12-10', amount: euro(amount), kind: 'refund', till, accountId: till === 'account' ? mainAccount(h)!.id : undefined, potId: pot(h, potName).id, note: 'Rückgabe' },
+    { date: '2026-12-10', amount: euro(amount), kind: 'refund', till, accountId: till === 'account' ? mainAccount(h)!.id : undefined, potId: pot(h, potName).id, tags: ['Rückgabe'] },
     'n',
   );
 

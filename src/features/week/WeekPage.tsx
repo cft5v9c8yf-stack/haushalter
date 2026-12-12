@@ -6,6 +6,7 @@ import { addDays, daysLeftInMonth, formatDayMonth, isoWeek, isValidIsoDate, mont
 import { accountLabel, activeAccounts, bufferPot, newestFirst, openMonth, perWeek, potOutflow, potRest, potsOfMonth } from '../../domain/ledger';
 import type { Booking, Household } from '../../domain/model';
 import { formatEuro, formatEuroShort } from '../../domain/money';
+import { bookingLabel, isSetupBooking } from '../../domain/tags';
 import { Verse } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
@@ -21,9 +22,10 @@ function till(h: Household, b: Booking): string {
   return b.till === 'cash' ? 'bar' : accountLabel(h, b.accountId);
 }
 
-/** What a booking is, in a few words: its note, or its pot, or its kind. */
+/** What a booking is, in a few words: its tags or note, or its pot, or its kind. */
 export function bookingTitle(h: Household, b: Booking): string {
-  if (b.note) return b.note;
+  const label = bookingLabel(b);
+  if (label) return label;
   if (b.giving) return 'Spende';
   if (b.kind === 'income') return 'Einnahme';
   if (b.kind === 'refund') return 'Erstattung';
@@ -36,7 +38,7 @@ export function bookingMeta(h: Household, b: Booking, withDay: 'weekday' | 'date
   const day = withDay === 'weekday' ? weekdayShort(b.date) : formatDayMonth(b.date);
   const parts = [day];
   if (b.kind === 'withdrawal')
-    parts.push(activeAccounts(h, true).length > 1 ? `von ${accountLabel(h, b.accountId)} in den Geldbeutel` : 'vom Konto in den Geldbeutel');
+    parts.push(activeAccounts(h, true).length > 1 ? `von ${accountLabel(h, b.accountId)} zum Bargeld` : 'vom Konto zum Bargeld');
   else if (b.kind === 'transfer') parts.push(`von ${accountLabel(h, b.accountId)} auf ${accountLabel(h, b.toAccountId)}`);
   else if (b.giving) parts.push('gegeben', till(h, b));
   else if (b.fixedCostId) parts.push('feste Kosten', till(h, b));
@@ -44,11 +46,11 @@ export function bookingMeta(h: Household, b: Booking, withDay: 'weekday' | 'date
   else if (b.kind === 'income') parts.push('Einnahme', till(h, b));
   else if (b.kind === 'refund') {
     const pot = h.pots.find((p) => p.id === b.potId);
-    parts.push(b.note && pot ? `Erstattung in ${pot.name}` : 'Erstattung', till(h, b));
+    parts.push(bookingLabel(b) && pot ? `Erstattung in ${pot.name}` : 'Erstattung', till(h, b));
   }
   else {
     const pot = h.pots.find((p) => p.id === b.potId);
-    if (pot && b.note) parts.push(pot.name);
+    if (pot && bookingLabel(b)) parts.push(pot.name);
     parts.push(till(h, b));
   }
   return parts.join(' · ');
@@ -64,8 +66,8 @@ export function BookingRow({ h, b, withDay }: { h: Household; b: Booking; withDa
   const inner = (
     <>
       <span className="list-main">
-        <span className="list-title">{bookingTitle(h, b)}</span>
-        <span className="list-meta">{bookingMeta(h, b, withDay)}</span>
+        <span className="list-title one-line">{bookingTitle(h, b)}</span>
+        <span className="list-meta one-line">{bookingMeta(h, b, withDay)}</span>
       </span>
       <span className="list-end num">{bookingAmount(b)}</span>
     </>
@@ -89,7 +91,8 @@ export function WeekPage() {
   const isThisWeek = start === weekRange(today).start;
   const month = openMonth(h);
   const buffer = bufferPot(h);
-  const items = h.bookings.filter((b) => b.date >= start && b.date <= end).sort(newestFirst);
+  // What the setup booked as spent before it belongs to the whole month, not to the week of the setup (0.15.4).
+  const items = h.bookings.filter((b) => b.date >= start && b.date <= end && !isSetupBooking(b)).sort(newestFirst);
   const spent = items.filter((b) => b.potId && !b.adjustment).reduce((a, b) => a + potOutflow(b), 0);
   const inMonth = month && monthOf(today) === month.id;
   const rows = month ? potsOfMonth(h, month).filter((p) => !p.buffer && !p.archived) : [];
@@ -128,7 +131,9 @@ export function WeekPage() {
             <p className="footnote">
               {inMonth
                 ? `Noch ${days} ${days === 1 ? 'Tag' : 'Tage'} bis zum Abschluss.`
-                : `Der ${monthName(month.id)} ist zu Ende; schließe ihn unter „Monat“ ab.`}
+                : today < month.id
+                  ? `Der ${monthName(month.id)} beginnt am 1. ${monthName(month.id)}.`
+                  : `Der ${monthName(month.id)} ist zu Ende; schließe ihn unter „Monat“ ab.`}
               {buffer && month && ` ${buffer.name} bleibt Reserve: ${formatEuroShort(Math.max(0, potRest(h, month, buffer.id)))}.`}
             </p>
           </section>

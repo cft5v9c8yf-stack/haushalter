@@ -51,6 +51,11 @@ export function savingsPots(h: Household, withArchived = false): Pot[] {
   return h.pots.filter((p) => p.kind !== 'monthly' && (withArchived || !p.archived)).sort(byOrder);
 }
 
+/** The savings goals in their order (without the reserve). */
+export function goalPots(h: Household): Pot[] {
+  return savingsPots(h).filter((p) => p.kind === 'goal');
+}
+
 export function bufferPot(h: Household): Pot | undefined {
   return monthlyPots(h).find((p) => p.buffer) ?? monthlyPots(h, true).find((p) => p.buffer);
 }
@@ -342,6 +347,8 @@ export function checksum(h: Household): Checksum {
 export function perWeek(rest: Cents, today: IsoDate): Cents {
   if (rest <= 0) return 0;
   const days = daysLeftInMonth(today);
+  // In the last week of the month the whole rest is for this week, never more (0.15.4).
+  if (days <= 7) return rest;
   return Math.round((rest / days) * 7 / 100) * 100;
 }
 

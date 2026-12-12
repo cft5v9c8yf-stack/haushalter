@@ -64,7 +64,7 @@ function freshDraft(): Draft {
   return {
     step: 0,
     giving: null,
-    given: true,
+    given: false,
     fixed: [],
     pots: DEFAULT_POTS.map((p) => ({ key: key(), name: p.name, plan: null, spent: null, buffer: p.buffer })),
     savings: DEFAULT_SAVINGS.map((s) => ({ key: key(), name: s.name, kind: s.kind, saved: null, target: null, targetMonth: '', rate: null })),
@@ -89,7 +89,7 @@ function loadDraft(): Draft {
   return freshDraft();
 }
 
-const STEPS = ['Spenden', 'Feste Kosten', 'Töpfe', 'Sparziele', 'Konten und Geldbeutel'] as const;
+const STEPS = ['Spenden', 'Feste Kosten', 'Töpfe', 'Sparziele', 'Konten und Bargeld'] as const;
 
 /** Rows the person added but left completely empty: they don't count and are dropped on "Weiter". */
 export function withoutBlankRows(d: Draft): Draft {
@@ -265,7 +265,7 @@ export function SetupPage() {
               {(d.giving ?? 0) > 0 && (
                 <label className="check-line">
                   <input type="checkbox" checked={d.given} onChange={(e) => set({ given: e.target.checked })} />
-                  Für {mName} schon gegeben
+                  Im {mName} schon gegeben
                 </label>
               )}
             </section>
@@ -368,7 +368,7 @@ export function SetupPage() {
                     <AmountField label="Plan im Monat" cents={p.plan} onCents={(plan) => upd({ plan })} />
                     <AmountField label={`Schon ausgegeben`} cents={p.spent} onCents={(spent) => upd({ spent })} />
                   </div>
-                  {p.buffer && <p className="field-hint">Für Unvorhergesehenes. Hier landet auch ein Ausgleich, wenn Konto oder Geldbeutel beim Abgleich nicht stimmen.</p>}
+                  {p.buffer && <p className="field-hint">Für Unvorhergesehenes, auch wenn du ihn umbenennst. Hier landet auch ein Ausgleich, wenn Konto oder Bargeld beim Abgleich nicht stimmen.</p>}
                 </section>
               );
             })}
@@ -438,7 +438,7 @@ export function SetupPage() {
 
         {d.step === 5 && (
           <>
-            <p className="hint">So, wie es heute ist: der Stand auf dem Konto und was im Geldbeutel liegt. Hast du mehrere Girokonten, leg jedes an.</p>
+            <p className="hint">So, wie es heute ist: der Stand auf dem Konto und wie viel Bargeld du hast. Hast du mehrere Girokonten, leg jedes an.</p>
             {d.accounts.map((a, i) => {
               const upd = (patch: Partial<AccountRow>) => set({ accounts: d.accounts.map((x) => (x.key === a.key ? { ...x, ...patch } : x)) });
               const lower = a.name.trim().toLowerCase();
@@ -479,16 +479,16 @@ export function SetupPage() {
             </button>
             <section className="card">
               <AmountField
-                label="Im Geldbeutel"
+                label="Bargeld"
                 cents={d.cash}
                 onCents={(cash) => set({ cash })}
                 missing={missing && d.cash === null}
-                hint={missing && d.cash === null ? 'Hier fehlt noch, was im Geldbeutel liegt. Ist er leer, schreib 0.' : undefined}
+                hint={missing && d.cash === null ? 'Hier fehlt noch, wie viel Bargeld du hast. Hast du keins, schreib 0.' : undefined}
               />
             </section>
             <section className="card" aria-label="Zusammenfassung">
               <div className="kv">
-                <span>{d.accounts.length > 1 ? 'Konten' : 'Konto'} und Geldbeutel</span>
+                <span>{d.accounts.length > 1 ? 'Konten' : 'Konto'} und Bargeld</span>
                 <span>{formatEuro(preview.holdings)}</span>
               </div>
               <div className="kv">
@@ -515,9 +515,11 @@ export function SetupPage() {
               </div>
             </section>
             <p className="hint">
-              {preview.notDistributed >= 0
-                ? 'Was noch nicht verteilt ist, verteilst du beim Abschluss des Monats mit, oder du legst es vorher zurück.'
-                : `In den Töpfen ist ${formatEuro(-preview.notDistributed)} mehr geplant, als da ist. Du kannst die Pläne ändern oder es beim Abschluss ausgleichen.`}
+              {d.accounts.every((a) => a.balance === null)
+                ? 'Trag oben ein, was heute auf dem Konto und in bar da ist.'
+                : preview.notDistributed >= 0
+                  ? 'Was noch nicht verteilt ist, verteilst du beim Abschluss des Monats mit, oder du legst es vorher zurück.'
+                  : `Es ist ${formatEuro(-preview.notDistributed)} mehr verplant, als da ist: in den Töpfen, im Zurückgelegten und bei dem, was noch offen ist. Du kannst die Pläne ändern oder es beim Abschluss ausgleichen.`}
             </p>
             <div className="button-row" style={{ marginTop: 18 }}>
               <button type="button" className="btn" onClick={() => go(4)}>
