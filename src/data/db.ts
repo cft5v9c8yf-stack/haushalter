@@ -18,7 +18,8 @@ export class HaushalterDB extends Dexie {
   bookings!: Table<Booking, string>;
   savings!: Table<SavingsMove, string>;
 
-  constructor(name = DB_NAME) {
+  // The preview web app keeps its entries apart, in a database of its own.
+  constructor(name = __PREVIEW__ ? `${DB_NAME}-vorschau` : DB_NAME) {
     super(name);
     this.version(1).stores({
       settings: 'id',

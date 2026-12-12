@@ -3,12 +3,13 @@ import { StoreProvider } from '../data/StoreContext';
 import { DemoSeed } from '../demo/DemoSeed';
 import { router } from './router';
 import { ToastProvider } from './Toast';
+import { SHOWS_EXAMPLE } from './preview';
 
 export function App() {
   return (
     <ToastProvider>
       <StoreProvider>
-        {import.meta.env.MODE === 'demo' ? (
+        {SHOWS_EXAMPLE ? (
           <DemoSeed>
             <RouterProvider router={router} />
           </DemoSeed>

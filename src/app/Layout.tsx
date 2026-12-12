@@ -7,6 +7,7 @@ import { UpdateBanner } from './UpdateBanner';
 import { inSection, SECTIONS } from './routes';
 import { useSettledViewport } from './useSettledViewport';
 import { useTyping } from './useTyping';
+import { SHOWS_EXAMPLE } from './preview';
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -52,7 +53,7 @@ export function Layout() {
             <p className="top-line" ref={lineRef} />
           </header>
           <main id="main" ref={mainRef} tabIndex={-1} style={{ outline: 'none' }}>
-            {import.meta.env.MODE === 'demo' && <DemoBanner />}
+            {SHOWS_EXAMPLE && <DemoBanner />}
             <UpdateBanner />
             <Outlet />
           </main>
