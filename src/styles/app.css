@@ -571,6 +571,20 @@ button.pot-tile.is-arranged .pot-tile-text {
   border-color: var(--ink);
   border-width: 2px;
 }
+/* Safari on the iPhone gives a date field a width of its own and lets it stick out
+   of its card: kept in its box, the date at the left like the text of the other fields. */
+input.input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+input.input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
 select.input {
   appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);

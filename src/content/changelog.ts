@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.10.3',
+    date: '2026-12-12',
+    title: 'Das Feld „Tag“',
+    changes: [
+      { area: 'Eintragen', text: 'Das Feld „Tag“ bleibt auf dem iPhone in seiner Karte und ragt nicht mehr rechts hinaus. Das Datum steht links wie der Text in den anderen Feldern.' },
+    ],
+  },
+  {
     version: '0.10.2',
     date: '2026-12-11',
     title: 'Das Zeichen für „Heute“',
