@@ -1631,15 +1631,77 @@ textarea.input {
   font-size: 0.9rem;
   color: var(--muted);
 }
-.eval-bars {
-  margin-top: 14px;
-  padding-top: 8px;
-  border-top: 1px solid var(--rule);
-}
 /* With tags and not being written in, the empty line for the next one folds away. */
 .tag-field.has-tags:not(:focus-within) input {
   flex: 0 0 0;
   width: 0;
   min-height: 30px;
   padding: 0;
+}
+/* The course over the months: columns, their tops joined by a line (src/ui/MonthChart.tsx). */
+.month-chart {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.month-chart-readout {
+  min-height: 1.4em;
+  margin: 0 0 6px;
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.month-chart-readout b {
+  color: var(--ink);
+}
+.month-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--sans);
+}
+.month-chart-grid line {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.month-chart-grid text,
+.month-chart-month {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.month-chart-col {
+  fill: var(--icon-gold);
+  transition: opacity 0.15s;
+}
+.month-chart svg.has-chosen .month-chart-col:not(.is-chosen) {
+  opacity: 0.4;
+}
+.month-chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.month-chart-dot {
+  fill: var(--accent);
+  stroke: var(--sheet);
+  stroke-width: 2;
+}
+.month-chart-peak {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.month-chart-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.month-chart-hit:focus {
+  outline: none;
+}
+.month-chart-hit:focus-visible {
+  fill: var(--accent-soft);
+  fill-opacity: 0.35;
 }

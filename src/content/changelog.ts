@@ -21,6 +21,7 @@ export const CHANGELOG: readonly Release[] = [
       { area: 'Eintragen', text: 'Was du bisher unter „Wofür“ geschrieben hast, ist zum Tag geworden. Stand dort „Aldi, Brot“, sind es zwei Tags.' },
       { area: 'Mehr', text: 'Neu unter „Mehr“: Auswertungen. Wähle einen oder mehrere Tags und einen Zeitraum, und du siehst, wie viel dafür ausgegeben wurde, Monat für Monat, und die Einträge dazu. Eine Erstattung mit dem Tag wird abgezogen.' },
       { area: 'Eintragen', text: 'Der Knopf zum Eintragen ist nie mehr grau. Fehlt noch etwas, etwa der Topf, sagt die App beim Tippen, was fehlt, und springt an die Stelle.' },
+      { area: 'Mehr', text: 'Der Verlauf einer Auswertung ist ein Säulendiagramm: die Monate nebeneinander, die Beträge nach oben, die Säulen durch eine Linie verbunden. Ein Tipp auf einen Monat zeigt seinen Betrag.' },
       { area: 'Listen', text: 'Ein Eintrag steht in der Woche und im Topf in einer Zeile; was nicht hineinpasst, endet mit drei Punkten.' },
       { area: 'Leiste', text: 'Beim Scrollen gleitet die Leiste unten weg, damit du die Seite ganz siehst. Hältst du an, ist sie gleich wieder da.' },
       { area: 'Mehr', text: 'Eine Auswertung speicherst du unter einem Namen, etwa „Aldi im Jahr“. Gespeichert öffnet sie mit dem Ergebnis; mit „Ändern“ wählst du Tags und Zeitraum neu. „Dieser Monat“ ist auch nächsten Monat der laufende.' },

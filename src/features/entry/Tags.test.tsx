@@ -65,7 +65,11 @@ describe('Auswertungen', () => {
     expect(within(screen.getByRole('region', { name: 'Einträge der Auswertung' })).getByText('Aldi · Großeinkauf')).toBeTruthy();
     // Over three months: month by month, in the same card.
     fireEvent.change(screen.getByLabelText('Zeitraum'), { target: { value: 'last3' } });
-    expect(within(screen.getByRole('group', { name: 'Verlauf über die Monate' })).getAllByText('0 €')).toHaveLength(2);
+    const chart = screen.getByRole('group', { name: 'Verlauf über die Monate' });
+    expect(within(chart).getByRole('button', { name: /Oktober 2026: 0,00.€/ })).toBeTruthy();
+    // A tap on a month says its amount above the chart.
+    fireEvent.click(within(chart).getByRole('button', { name: /Dezember 2026: 399,10.€/ }));
+    expect(screen.getByText(/im Dezember 2026/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Auswertung speichern' }));
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Aldi');
     fireEvent.click(screen.getByRole('button', { name: 'Unter diesem Namen speichern' }));

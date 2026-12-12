@@ -4,12 +4,13 @@ import { ask } from '../../app/ask';
 import { useAct } from '../../app/useAct';
 import { useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
-import { firstDay, isValidIsoDate, monthNameShort, monthOf } from '../../domain/dates';
+import { firstDay, isValidIsoDate, monthOf } from '../../domain/dates';
 import { deleteEvaluation, evaluate, evaluationName, PERIODS, periodText, saveEvaluation, type PeriodKind } from '../../domain/evaluation';
 import type { Evaluation, EvaluationPeriod } from '../../domain/model';
-import { formatEuro, formatEuroWhole } from '../../domain/money';
+import { formatEuro } from '../../domain/money';
 import { tagUses } from '../../domain/tags';
-import { Bar, Seg, Sheet } from '../../ui/bits';
+import { Seg, Sheet } from '../../ui/bits';
+import { MonthChart } from '../../ui/MonthChart';
 import { PageHead } from '../../ui/PageHeader';
 import { TagField } from '../../ui/TagField';
 import { BookingRow } from '../week/WeekPage';
@@ -91,8 +92,6 @@ function EvaluationView({ saved }: { saved?: Evaluation }) {
   const periodOk = period.kind !== 'range' || (isValidIsoDate(period.from) && isValidIsoDate(period.to));
   const result = useMemo(() => (tags.length && periodOk ? evaluate(h, { tags, all, period }, today) : null), [h, tags, all, period, periodOk, today]);
   const changed = saved ? saved.tags.join('\n') !== tags.join('\n') || !!saved.all !== (all && tags.length > 1) || !samePeriod(saved.period, period) : true;
-  const years = result ? new Set(result.months.map((m) => m.month.slice(0, 4))).size > 1 : false;
-  const max = result ? Math.max(1, ...result.months.map((m) => m.spent)) : 1;
   const entries = result ? (showAll ? result.entries : result.entries.slice(0, FIRST_ENTRIES)) : [];
   const suggestions = text.trim()
     ? tagUses(h).map((u) => u.tag).filter((t) => !tags.includes(t) && t.toLocaleLowerCase('de').includes(text.trim().toLocaleLowerCase('de'))).slice(0, 6)
@@ -170,20 +169,7 @@ function EvaluationView({ saved }: { saved?: Evaluation }) {
               {result.entries.length === 1 ? '1 Eintrag' : `${result.entries.length} Einträge`}
               {result.months.length > 1 ? ` · im Schnitt ${formatEuro(result.perMonth)} je Monat` : ''}
             </p>
-            {result.months.length > 1 && (
-              <div className={`eval-bars${years ? ' hbar-years' : ''}`} role="group" aria-label="Verlauf über die Monate">
-                {result.months.map((m) => (
-                  <div key={m.month} className="hbar-row">
-                    <span>
-                      {monthNameShort(m.month)}
-                      {years ? ` ${m.month.slice(2, 4)}` : ''}
-                    </span>
-                    <Bar value={m.spent} max={max} />
-                    <span className="num">{formatEuroWhole(m.spent)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+            {result.months.length > 1 && <MonthChart months={result.months} label="Verlauf über die Monate" />}
           </section>
 
           <h2>Einträge</h2>
