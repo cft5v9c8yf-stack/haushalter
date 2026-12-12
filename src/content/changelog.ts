@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.3',
+    date: '2026-12-12',
+    title: 'Bargeld',
+    changes: [
+      { area: 'Überall', text: 'Was du bar in der Hand hast, heißt jetzt „Bargeld“ statt „Geldbeutel“: auf „Heute“, beim Eintragen, im Kontostand, im Kassenbuch und beim Abgleich.' },
+    ],
+  },
+  {
     version: '0.15.2',
     date: '2026-12-12',
     title: 'Ruhigere Summenzeile',

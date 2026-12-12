@@ -41,7 +41,7 @@ export function BalancePage() {
     <>
       <PageHead title="Kontostand" line="Was da ist und wofür es bestimmt ist" back={{ to: '/mehr', label: 'Mehr' }} />
       <section className="card">
-        <div className="label-caps">Auf {several ? 'den Konten' : 'Konto'} und im Geldbeutel</div>
+        <div className="label-caps">Auf {several ? 'den Konten' : 'dem Konto'} und in bar</div>
         <div className="big-sum">{formatEuro(c.holdings)}</div>
         {tillRows(h).map((r) => (
           <Row key={r.key} label={r.label} cents={r.app} />
@@ -82,16 +82,16 @@ export function BalancePage() {
       </section>
       <p className="hint">
         {c.diff === 0
-          ? `Es geht auf: Jeder Euro auf ${konto} und im Geldbeutel hat seinen Platz.`
-          : `Es bleibt ein Unterschied von ${formatEuro(c.diff)}. Das sollte nicht sein; gleich ${several ? 'Konten' : 'Konto'} und Geldbeutel ab.`}
+          ? `Es geht auf: Jeder Euro auf ${konto} und in bar hat seinen Platz.`
+          : `Es bleibt ein Unterschied von ${formatEuro(c.diff)}. Das sollte nicht sein; gleich ${several ? 'Konten' : 'Konto'} und Bargeld ab.`}
       </p>
 
       {month && (
         <>
           <button type="button" className="btn wide" onClick={() => setSheet(true)}>
-            {several ? 'Konten' : 'Konto'} und Geldbeutel abgleichen
+            {several ? 'Konten' : 'Konto'} und Bargeld abgleichen
           </button>
-          <p className="footnote">Wenn {several ? 'ein Kontoauszug' : 'der Kontoauszug'} oder der Geldbeutel nicht zur App passt, wird der Unterschied unter {bufferPot(h)?.name ?? 'Unvorhergesehenes'} ausgeglichen.</p>
+          <p className="footnote">Wenn {several ? 'ein Kontoauszug' : 'der Kontoauszug'} oder das Bargeld nicht zur App passt, wird der Unterschied unter {bufferPot(h)?.name ?? 'Unvorhergesehenes'} ausgeglichen.</p>
         </>
       )}
       <h2>Konten</h2>

@@ -96,7 +96,7 @@ export function MonthPage() {
 
       <Step no={1} title="Abgleichen">
         <p className="hint">
-          Schau auf {rows.length > 2 ? 'die Kontoauszüge' : 'den Kontoauszug'} und zähl den Geldbeutel. Stimmt etwas nicht, wird der Unterschied
+          Schau auf {rows.length > 2 ? 'die Kontoauszüge' : 'den Kontoauszug'} und zähl das Bargeld. Stimmt etwas nicht, wird der Unterschied
           ausgeglichen.
         </p>
         {rows.map((row) => {

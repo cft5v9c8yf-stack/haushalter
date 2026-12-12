@@ -18,7 +18,7 @@ export interface CashRow {
   date: IsoDate;
   /** What it was: "Aldi · Großeinkauf", "Miete", "Gehalt". */
   text: string;
-  /** Where it belongs, in small type: "Lebensmittel", "feste Kosten", "in den Geldbeutel". */
+  /** Where it belongs, in small type: "Lebensmittel", "feste Kosten", "zum Bargeld". */
   detail: string;
   /** Money in (+) and out (−): one of the two is 0. */
   in: Cents;
@@ -54,7 +54,7 @@ function describe(h: Household, b: Booking, till: CashTill): { text: string; det
   if (b.kind === 'withdrawal')
     return till === 'wallet'
       ? { text: 'Abgehoben', detail: several ? `von ${accountLabel(h, b.accountId)}` : 'vom Konto' }
-      : { text: label || 'Abgehoben', detail: 'in den Geldbeutel' };
+      : { text: label || 'Abgehoben', detail: 'zum Bargeld' };
   if (b.kind === 'transfer')
     return till !== 'wallet' && till.accountId === b.toAccountId
       ? { text: label || 'Umgebucht', detail: `von ${accountLabel(h, b.accountId)}` }

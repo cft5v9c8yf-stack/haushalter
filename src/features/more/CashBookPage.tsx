@@ -8,8 +8,8 @@ import { formatEuro, type Cents } from '../../domain/money';
 import { Icon } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
 
-/** The wallet in the address: /mehr/kontostand/geldbeutel. */
-export const WALLET_PARAM = 'geldbeutel';
+/** The wallet in the address: /mehr/kontostand/bargeld. */
+export const WALLET_PARAM = 'bargeld';
 
 /** "1.234,56" – the euro sign stands once, in the head of the table. */
 const amount = (c: Cents) => (c === 0 ? '' : formatEuro(c).replace(/\s€$/, ''));
@@ -28,7 +28,7 @@ export function CashBookPage() {
   const [params, setParams] = useSearchParams();
   const till: CashTill = param === WALLET_PARAM ? 'wallet' : { accountId: param };
   const known = till === 'wallet' || h.accounts.some((a) => a.id === till.accountId);
-  const name = till === 'wallet' ? 'Geldbeutel' : accountLabel(h, till.accountId);
+  const name = till === 'wallet' ? 'Bargeld' : accountLabel(h, till.accountId);
   const { first, last } = cashMonths(h, today);
   const asked = params.get('monat') as MonthId | null;
   const month: MonthId = asked && asked >= first && asked <= last ? asked : last;
@@ -47,7 +47,7 @@ export function CashBookPage() {
   const go = (m: MonthId) => setParams(m === last ? {} : { monat: m }, { replace: true });
   const label = `${monthName(month)} ${monthParts(month)[0]}`;
   const end = running ? today : lastDay(month);
-  const where = till === 'wallet' ? 'im Geldbeutel' : name === 'Konto' ? 'auf dem Konto' : `auf „${name}“`;
+  const where = till === 'wallet' ? 'beim Bargeld' : name === 'Konto' ? 'auf dem Konto' : `auf „${name}“`;
 
   return (
     <>

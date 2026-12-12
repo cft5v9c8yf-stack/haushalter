@@ -350,7 +350,7 @@ export function EntryPage() {
             />
           )}
           {kind === 'withdrawal' && (
-            <p className="field-hint">{several ? 'In den Geldbeutel.' : 'Vom Konto in den Geldbeutel.'} Das ist keine Ausgabe; kein Topf wird berührt.</p>
+            <p className="field-hint">Vom Konto zum Bargeld. Das ist keine Ausgabe; kein Topf wird berührt.</p>
           )}
           {kind === 'transfer' && <p className="field-hint">Von einem Konto auf ein anderes. Das ist keine Ausgabe; kein Topf wird berührt.</p>}
 
@@ -497,12 +497,12 @@ function effectText(
   const acc = (id: string | undefined) => formatEuro(after.accounts[id ?? ''] ?? 0);
   if (several) {
     const parts = tillEffect(b).accounts.map(([id]) => `${name(id)} ${acc(id)}`);
-    if (b.kind === 'withdrawal' || (b.kind !== 'transfer' && b.till === 'cash')) parts.push(`Geldbeutel ${formatEuro(after.cash)}`);
+    if (b.kind === 'withdrawal' || (b.kind !== 'transfer' && b.till === 'cash')) parts.push(`Bargeld ${formatEuro(after.cash)}`);
     return `Danach: ${parts.join(', ')}.`;
   }
-  if (b.kind === 'withdrawal') return `Auf dem Konto bleiben ${acc(b.accountId)}, im Geldbeutel sind dann ${formatEuro(after.cash)}.`;
+  if (b.kind === 'withdrawal') return `Auf dem Konto bleiben ${acc(b.accountId)}, an Bargeld hast du dann ${formatEuro(after.cash)}.`;
   const verb = b.kind === 'expense' ? 'bleiben' : 'sind dann';
-  return b.till === 'cash' ? `Im Geldbeutel ${verb} ${formatEuro(after.cash)}.` : `Auf dem Konto ${verb} ${acc(b.accountId)}.`;
+  return b.till === 'cash' ? `In bar ${verb} ${formatEuro(after.cash)}.` : `Auf dem Konto ${verb} ${acc(b.accountId)}.`;
 }
 
 /** What an income does to "noch nicht verteilt": an expected one only by its difference. */

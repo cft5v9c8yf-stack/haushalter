@@ -82,7 +82,7 @@ function adjustmentBookings(h: Household, month: Month, input: CloseInput, now: 
     ...activeAccounts(h, true)
       .filter((a) => diff.accounts[a.id])
       .map((a) => ({ diff: diff.accounts[a.id]!, accountId: a.id, note: h.accounts.length > 1 ? `Ausgleich ${a.name}` : 'Ausgleich Konto' })),
-    ...(diff.cash !== 0 ? [{ diff: diff.cash, note: 'Ausgleich Geldbeutel' }] : []),
+    ...(diff.cash !== 0 ? [{ diff: diff.cash, note: 'Ausgleich Bargeld' }] : []),
   ];
   if (items.length && !buffer) throw new RuleError('Für den Ausgleich fehlt der Topf für Unvorhergesehenes.');
   return items.map((it) => {

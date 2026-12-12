@@ -30,7 +30,7 @@ describe('Kassenbuch', () => {
     const h = exampleDecember10();
     await renderPage(h, '/mehr/kontostand', routes);
     const list = await screen.findByRole('region', { name: 'Kassenbuch' });
-    fireEvent.click(within(list).getByRole('link', { name: /Geldbeutel/ }));
+    fireEvent.click(within(list).getByRole('link', { name: /Bargeld/ }));
     const table = await screen.findByRole('table');
     expect(screen.getByRole('heading', { name: 'Dezember 2026' })).toBeTruthy();
     const rows = within(table).getAllByRole('row');

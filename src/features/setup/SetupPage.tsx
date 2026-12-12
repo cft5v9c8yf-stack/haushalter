@@ -89,7 +89,7 @@ function loadDraft(): Draft {
   return freshDraft();
 }
 
-const STEPS = ['Spenden', 'Feste Kosten', 'Töpfe', 'Sparziele', 'Konten und Geldbeutel'] as const;
+const STEPS = ['Spenden', 'Feste Kosten', 'Töpfe', 'Sparziele', 'Konten und Bargeld'] as const;
 
 /** Rows the person added but left completely empty: they don't count and are dropped on "Weiter". */
 export function withoutBlankRows(d: Draft): Draft {
@@ -368,7 +368,7 @@ export function SetupPage() {
                     <AmountField label="Plan im Monat" cents={p.plan} onCents={(plan) => upd({ plan })} />
                     <AmountField label={`Schon ausgegeben`} cents={p.spent} onCents={(spent) => upd({ spent })} />
                   </div>
-                  {p.buffer && <p className="field-hint">Für Unvorhergesehenes. Hier landet auch ein Ausgleich, wenn Konto oder Geldbeutel beim Abgleich nicht stimmen.</p>}
+                  {p.buffer && <p className="field-hint">Für Unvorhergesehenes. Hier landet auch ein Ausgleich, wenn Konto oder Bargeld beim Abgleich nicht stimmen.</p>}
                 </section>
               );
             })}
@@ -438,7 +438,7 @@ export function SetupPage() {
 
         {d.step === 5 && (
           <>
-            <p className="hint">So, wie es heute ist: der Stand auf dem Konto und was im Geldbeutel liegt. Hast du mehrere Girokonten, leg jedes an.</p>
+            <p className="hint">So, wie es heute ist: der Stand auf dem Konto und wie viel Bargeld du hast. Hast du mehrere Girokonten, leg jedes an.</p>
             {d.accounts.map((a, i) => {
               const upd = (patch: Partial<AccountRow>) => set({ accounts: d.accounts.map((x) => (x.key === a.key ? { ...x, ...patch } : x)) });
               const lower = a.name.trim().toLowerCase();
@@ -479,16 +479,16 @@ export function SetupPage() {
             </button>
             <section className="card">
               <AmountField
-                label="Im Geldbeutel"
+                label="Bargeld"
                 cents={d.cash}
                 onCents={(cash) => set({ cash })}
                 missing={missing && d.cash === null}
-                hint={missing && d.cash === null ? 'Hier fehlt noch, was im Geldbeutel liegt. Ist er leer, schreib 0.' : undefined}
+                hint={missing && d.cash === null ? 'Hier fehlt noch, wie viel Bargeld du hast. Hast du keins, schreib 0.' : undefined}
               />
             </section>
             <section className="card" aria-label="Zusammenfassung">
               <div className="kv">
-                <span>{d.accounts.length > 1 ? 'Konten' : 'Konto'} und Geldbeutel</span>
+                <span>{d.accounts.length > 1 ? 'Konten' : 'Konto'} und Bargeld</span>
                 <span>{formatEuro(preview.holdings)}</span>
               </div>
               <div className="kv">

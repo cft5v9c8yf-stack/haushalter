@@ -38,7 +38,7 @@ export function bookingMeta(h: Household, b: Booking, withDay: 'weekday' | 'date
   const day = withDay === 'weekday' ? weekdayShort(b.date) : formatDayMonth(b.date);
   const parts = [day];
   if (b.kind === 'withdrawal')
-    parts.push(activeAccounts(h, true).length > 1 ? `von ${accountLabel(h, b.accountId)} in den Geldbeutel` : 'vom Konto in den Geldbeutel');
+    parts.push(activeAccounts(h, true).length > 1 ? `von ${accountLabel(h, b.accountId)} zum Bargeld` : 'vom Konto zum Bargeld');
   else if (b.kind === 'transfer') parts.push(`von ${accountLabel(h, b.accountId)} auf ${accountLabel(h, b.toAccountId)}`);
   else if (b.giving) parts.push('gegeben', till(h, b));
   else if (b.fixedCostId) parts.push('feste Kosten', till(h, b));

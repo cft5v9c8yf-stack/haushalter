@@ -42,7 +42,7 @@ export function TodayPage() {
           </span>
         ))}
       <span>
-        Geldbeutel <b className="num">{formatEuro(b.cash)}</b>
+        Bargeld <b className="num">{formatEuro(b.cash)}</b>
       </span>
     </div>
   );
@@ -53,7 +53,7 @@ export function TodayPage() {
       <>
         <PageHead line={formatLong(today)} />
         <section className="card">
-          <div className="label-caps">{next ? `Für ${monthName(next.month)} zu verteilen` : `Auf ${activeAccounts(h, true).length > 1 ? 'den Konten' : 'Konto'} und im Geldbeutel`}</div>
+          <div className="label-caps">{next ? `Für ${monthName(next.month)} zu verteilen` : `Auf ${activeAccounts(h, true).length > 1 ? 'den Konten' : 'dem Konto'} und in bar`}</div>
           <div className="big-sum">{formatEuro(next ? next.available : b.total)}</div>
           {tills}
         </section>
