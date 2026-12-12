@@ -14,6 +14,8 @@ Offene Punkte und Wünsche, die noch warten. Neues oben.
 - **Wartet auf Entscheidung:** Topf über dem Plan beim Abschluss. Jetzt wird das Fehlende aus dem Geld des neuen Monats ausgeglichen (es verringert „Zu verteilen“), statt als Schuld im Topf mitzugehen.
 - **Später denkbar:** Erinnerung an die Lastschriften eines Tages; Monatsende-Erinnerung (nur an die Zeit, nie an ein Versäumnis).
 
+- **Eigene Rückfrage statt Browserfenster** (Durchgang 12.12.2026, C4): `src/app/ask.ts` nutzt `window.confirm`; auf dem iPhone steht darüber die Web-Adresse. Betrifft Eintrag löschen, Monat abschließen, „Alles löschen“, „Sicherung laden“. Ersetzen durch ein eigenes Sheet; nach dem Löschen eines Eintrags „Rückgängig“ im Hinweis anbieten.
+
 ## Erledigt
 
 - 0.10.0 (11.12.2026): Töpfe auf „Heute“ als Kacheln, gefüllt mit dem Rest; ab fünf drei je Reihe; anheften und breit (Entwurf: https://claude.ai/artifact/XhJMxBipvRftu977gFnZMZ).
