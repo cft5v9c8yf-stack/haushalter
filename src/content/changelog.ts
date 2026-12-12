@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.12.1',
+    date: '2026-12-12',
+    title: 'Fenster und Leiste mit offener Tastatur',
+    changes: [
+      { area: 'Fenster', text: 'Ein Fenster wie „Konto hinzufügen“ schiebt sich jetzt über die Tastatur, statt dahinter zu verschwinden. Das Feld, in dem du schreibst, bleibt sichtbar.' },
+      { area: 'Leiste', text: 'Schließt du ein Fenster, während die Tastatur offen ist, kommt die Leiste unten wieder.' },
+    ],
+  },
+  {
     version: '0.12.0',
     date: '2026-12-12',
     title: 'Tags und Auswertungen',

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { formatEuro, parseEuro, toInputValue, type Cents } from '../domain/money';
 import { Icon } from './Icons';
+import { useVisibleArea } from '../app/useVisibleArea';
 import type { Verse as VerseText } from '../content/verses';
 
 /** A Bible word: italic, a line on the left, the reference in gold beneath (wortgetreu Luther 1912). */
@@ -137,13 +138,15 @@ export function AmountField({
 /** A sheet from below, for a short form (change a goal, put money aside). */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const id = useId();
+  const backdrop = useRef<HTMLDivElement>(null);
+  useVisibleArea(backdrop);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={backdrop} className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={id}>
         <div className="sheet-head">
           <h2 id={id}>{title}</h2>
