@@ -18,6 +18,7 @@ import { TodayPage } from './today/TodayPage';
 const routes = [
   { path: '/', element: <TodayPage /> },
   { path: '/eintragen', element: <EntryPage /> },
+  { path: '/eintrag/:id', element: <EntryPage /> },
   { path: '/monat', element: <MonthPage /> },
   { path: '/toepfe/:id', element: <PotPage /> },
 ];
@@ -97,5 +98,18 @@ describe('Sparziel im Monat der Einrichtung', () => {
     const row = (await screen.findByText('Rate ab Januar')).closest('.kv')!;
     expect(row.textContent).toContain('150');
     expect(screen.queryByText('Rate im Dezember')).toBeNull();
+  });
+});
+
+describe('deleting an entry', () => {
+  it('asks nothing first and can be taken back', async () => {
+    const h = exampleDecember10();
+    const b = h.bookings.find((x) => x.kind === 'expense' && x.potId && !x.fixedCostId && !x.setup && x.month === '2026-12')!;
+    const { db } = await renderPage(h, `/eintrag/${b.id}`, routes);
+    fireEvent.click(await screen.findByRole('button', { name: 'Eintrag löschen' }));
+    await waitFor(async () => expect((await loadHousehold(db))!.bookings.some((x) => x.id === b.id)).toBe(false));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Rückgängig' }));
+    await waitFor(async () => expect((await loadHousehold(db))!.bookings.find((x) => x.id === b.id)).toEqual(b));
   });
 });

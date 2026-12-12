@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.10',
+    date: '2026-12-12',
+    title: 'Rückfragen in der App, Löschen mit Rückgängig',
+    changes: [
+      { area: 'Überall', text: 'Vor dem Abschluss des Monats, vor „Alles löschen“, beim Laden einer Sicherung und beim Löschen einer Auswertung fragt die App in einem eigenen Fenster nach, nicht mehr im Fenster des Browsers. Der Knopf sagt, was geschieht, etwa „Dezember abschließen“.' },
+      { area: 'Eintragen', text: 'Ein Eintrag wird ohne Rückfrage gelöscht. Im Hinweis darunter steht ein paar Sekunden lang „Rückgängig“; damit ist er wieder da.' },
+    ],
+  },
+  {
     version: '0.15.9',
     date: '2026-12-12',
     title: 'Klarere Einrichtung',

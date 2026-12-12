@@ -78,7 +78,7 @@ export function MonthPage() {
 
   const close = async () => {
     if (!preview || !actual || preview.blockers.length > 0) return;
-    if (!ask(`${monthName(month.id)} abschließen? Danach lässt er sich nicht mehr ändern.`)) return;
+    if (!(await ask(`${monthName(month.id)} abschließen? Danach lässt er sich nicht mehr ändern.`, `${monthName(month.id)} abschließen`))) return;
     const ok = await act(
       (x) => closeMonth(x, { actual, leftovers, date }, nowIso()),
       `${monthName(month.id)} abgeschlossen`,
@@ -248,8 +248,8 @@ export function MonthPage() {
                   <button
                     type="button"
                     className="btn small"
-                    onClick={() => {
-                      if (ask(`${x.item.note} kommt diesen Monat nicht? Dann fehlen ${formatEuro(x.item.amount)}; der Abschluss gleicht es aus dem neuen Monat aus.`))
+                    onClick={async () => {
+                      if (await ask(`${x.item.note} kommt diesen Monat nicht? Dann fehlen ${formatEuro(x.item.amount)}; der Abschluss gleicht es aus dem neuen Monat aus.`, 'Streichen'))
                         void act((h2) => setExpectedDropped(h2, x.item.id, true), 'Gestrichen');
                     }}
                   >

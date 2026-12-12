@@ -198,7 +198,7 @@ function EvaluationView({ saved }: { saved?: Evaluation }) {
           type="button"
           className="btn link"
           onClick={async () => {
-            if (!ask(`Die Auswertung „${saved.name}“ löschen? Die Einträge und ihre Tags bleiben.`)) return;
+            if (!(await ask(`Die Auswertung „${saved.name}“ löschen? Die Einträge und ihre Tags bleiben.`, 'Auswertung löschen'))) return;
             if (await act((x) => deleteEvaluation(x, saved.id), 'Gelöscht')) void navigate('/mehr/auswertungen', { replace: true });
           }}
         >

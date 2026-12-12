@@ -1,10 +1,10 @@
-import { ask } from '../../app/ask';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useToast } from '../../app/Toast';
 import { useAct } from '../../app/useAct';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
-import { addBooking, deleteBooking, updateBooking, type BookingInput } from '../../domain/actions';
+import { addBooking, deleteBooking, restoreBooking, updateBooking, type BookingInput } from '../../domain/actions';
 import { addDays, formatMedium, isValidIsoDate, monthName } from '../../domain/dates';
 import { accountLabel, activeAccounts, balances, expectedStatus, mainAccount, monthlyPots, openMonth, potRest, savingsBalance, savingsPots, tillEffect } from '../../domain/ledger';
 import type { Booking, BookingKind } from '../../domain/model';
@@ -66,6 +66,7 @@ export function EntryPage() {
   const h = useHousehold();
   const today = useToday();
   const act = useAct();
+  const toast = useToast();
   const navigate = useNavigate();
   const { id } = useParams();
   const editing = id ? h.bookings.find((b) => b.id === id) : undefined;
@@ -483,8 +484,11 @@ export function EntryPage() {
                 type="button"
                 className="btn"
                 onClick={async () => {
-                  if (!ask('Diesen Eintrag löschen?')) return;
-                  if (await act((x) => deleteBooking(x, editing.id), 'Gelöscht')) void navigate(-1);
+                  // No question first: the message offers to take it back.
+                  const removed = editing;
+                  if (!(await act((x) => deleteBooking(x, removed.id)))) return;
+                  toast('Eintrag gelöscht', { label: 'Rückgängig', run: () => void act((x) => restoreBooking(x, removed), 'Wiederhergestellt') });
+                  void navigate(-1);
                 }}
               >
                 Eintrag löschen
