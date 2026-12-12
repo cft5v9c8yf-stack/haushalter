@@ -4,7 +4,7 @@ import { Layout } from './Layout';
 import { NotFound } from './NotFound';
 import { SETUP_PATH } from './routes';
 import { TodayPage } from '../features/today/TodayPage';
-import { EntryPage } from '../features/entry/EntryPage';
+import { EntryWindow } from './EntryWindow';
 import { WeekPage } from '../features/week/WeekPage';
 import { PotsPage } from '../features/pots/PotsPage';
 import { PotPage } from '../features/pots/PotPage';
@@ -40,8 +40,6 @@ export const router = (IS_DEMO ? createHashRouter : createBrowserRouter)(
           element: <Layout />,
           children: [
             { index: true, element: <TodayPage /> },
-            { path: 'eintragen', element: <EntryPage /> },
-            { path: 'eintrag/:id', element: <EntryPage /> },
             { path: 'woche', element: <WeekPage /> },
             { path: 'toepfe', element: <PotsPage /> },
             { path: 'toepfe/neu', element: <PotNewPage /> },
@@ -57,6 +55,9 @@ export const router = (IS_DEMO ? createHashRouter : createBrowserRouter)(
             { path: '*', element: <NotFound /> },
           ],
         },
+        // Entering: a window of its own, without the bar.
+        { path: '/eintragen', element: <EntryWindow /> },
+        { path: '/eintrag/:id', element: <EntryWindow /> },
         // The setup of the first start: a screen of its own, without the bar.
         { path: SETUP_PATH, element: <SetupPage /> },
       ],

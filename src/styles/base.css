@@ -130,6 +130,14 @@ header.top .top-back {
 header.top .top-back:empty {
   display: none;
 }
+header.top .top-action {
+  display: inline-flex;
+  flex: none;
+  margin-left: 8px;
+}
+header.top .top-action:empty {
+  display: none;
+}
 header.top .top-title {
   flex: 1;
   min-width: 0;

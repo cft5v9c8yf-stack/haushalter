@@ -13,6 +13,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.11.0',
+    date: '2026-12-12',
+    title: 'Eintragen im eigenen Fenster',
+    changes: [
+      { area: 'Heute', text: 'Eingetragen wird über das Plus oben rechts neben „Heute“. Der Knopf unten auf der Seite fällt weg; du musst nicht mehr nach unten scrollen.' },
+      { area: 'Eintragen', text: 'Das Plus öffnet ein eigenes Fenster ohne die Leiste unten. Mit dem X oben links schließt du es. Oben wählst du Ausgabe, Einnahme oder Abheben; der Betrag steht groß in der Mitte.' },
+      { area: 'Eintragen', text: 'Die Töpfe stehen in zwei Spalten, jeder mit dem, was noch drin ist. Das Zurückgelegte ist gestrichelt umrandet. „Tag“ und „Wofür“ teilen sich eine Zeile, und der Knopf sagt, wohin das Geld geht, etwa „In „Lebensmittel“ eintragen“.' },
+      { area: 'Eintragen', text: 'Eine Einnahme geht zuerst aufs Konto, eine Ausgabe zuerst bar; beides lässt sich mit einem Tipp ändern. „Ist das eine Erstattung?“ beantwortest du mit Nein oder Ja.' },
+    ],
+  },
+  {
     version: '0.10.3',
     date: '2026-12-12',
     title: 'Das Feld „Tag“',

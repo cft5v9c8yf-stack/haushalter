@@ -12,12 +12,13 @@ export function Layout() {
   const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
-  const [slots, setSlots] = useState<HeadSlots>({ back: null, title: null, line: null });
+  const [slots, setSlots] = useState<HeadSlots>({ back: null, title: null, line: null, action: null });
   const section = SECTIONS.find((s) => inSection(s, pathname));
   // Stable refs: called once when the head is there, never on every render.
   const backRef = useCallback((back: HTMLElement | null) => setSlots((s) => (s.back === back ? s : { ...s, back })), []);
   const titleRef = useCallback((title: HTMLElement | null) => setSlots((s) => (s.title === title ? s : { ...s, title })), []);
   const lineRef = useCallback((line: HTMLElement | null) => setSlots((s) => (s.line === line ? s : { ...s, line })), []);
+  const actionRef = useCallback((action: HTMLElement | null) => setSlots((s) => (s.action === action ? s : { ...s, action })), []);
   useSettledViewport();
   useTyping();
 
@@ -46,6 +47,7 @@ export function Layout() {
                 data-default={section?.label ?? 'Haushalter'}
                 ref={titleRef}
               />
+              <span className="top-action" ref={actionRef} />
             </div>
             <p className="top-line" ref={lineRef} />
           </header>
