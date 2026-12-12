@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadHousehold } from '../../data/db';
 import { exampleDecember10 } from '../../domain/example';
@@ -26,7 +26,7 @@ describe('Erstattung', () => {
     vi.setSystemTime(new Date('2026-12-10T18:00:00'));
     const { db } = await renderPage(exampleDecember10(), '/eintragen', routes);
     fireEvent.click(await screen.findByRole('button', { name: 'Einnahme' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ja, zurück in einen Topf' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Ist das eine Erstattung?' })).getByRole('button', { name: 'Ja' }));
     fireEvent.change(screen.getByLabelText('Betrag'), { target: { value: '25' } });
     fireEvent.click(screen.getByRole('button', { name: 'Haushalt' }));
     expect(screen.getByText(/Die Erstattung bleibt nicht unverteilt/)).toBeTruthy();

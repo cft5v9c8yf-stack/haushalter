@@ -32,7 +32,9 @@ describe('Heute', () => {
     expect(screen.getByText('Am 1. Dezember zuerst gegeben')).toBeTruthy();
     expect(screen.getByText('2 Lastschriften am 15.')).toBeTruthy();
     expect(screen.getByText('100,00 € · bestätigen, wenn abgebucht')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Ausgabe eintragen' })).toBeTruthy();
+    // Entering starts from the plus at the top right; the button at the foot is gone.
+    expect(screen.getByRole('link', { name: 'Eintragen: Ausgabe oder Einnahme' }).getAttribute('href')).toBe('/eintragen');
+    expect(screen.queryByRole('link', { name: 'Ausgabe eintragen' })).toBeNull();
   });
 });
 
@@ -44,8 +46,12 @@ describe('Eintragen', () => {
     const submit = screen.getByRole('button', { name: 'Ausgabe eintragen' }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     fireEvent.change(amount, { target: { value: '23,80' } });
+    // Each pot says what is still in it.
+    expect(screen.getByRole('button', { name: 'Lebensmittel' }).textContent).toMatch(/noch 288.€/);
     fireEvent.click(screen.getByRole('button', { name: 'Lebensmittel' }));
     expect(screen.getByText(/Im Topf Lebensmittel sind noch 288,00 €, danach 264,20 €/)).toBeTruthy();
+    // The button says where the money goes.
+    expect(submit.textContent).toBe('In „Lebensmittel“ eintragen');
     expect(submit.disabled).toBe(false);
     fireEvent.click(submit);
     await waitFor(async () => {
@@ -63,6 +69,8 @@ describe('Eintragen', () => {
     await renderPage(exampleDecember10(), '/eintragen', routes);
     fireEvent.click(await screen.findByRole('button', { name: 'Einnahme' }));
     expect(screen.getByRole('button', { name: 'Einnahme eintragen' })).toBeTruthy();
+    // An income mostly comes to the account.
+    expect(screen.getByRole('button', { name: 'Aufs Konto' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByRole('button', { name: 'Lebensmittel' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Abheben' }));
     expect(screen.getByRole('button', { name: 'Abhebung eintragen' })).toBeTruthy();

@@ -8,15 +8,27 @@ export interface HeadSlots {
   back: HTMLElement | null;
   title: HTMLElement | null;
   line: HTMLElement | null;
+  /** Right of the title: one action of the page (on "Heute": the plus to enter). */
+  action: HTMLElement | null;
 }
 
-export const HeadContext = createContext<HeadSlots>({ back: null, title: null, line: null });
+export const HeadContext = createContext<HeadSlots>({ back: null, title: null, line: null, action: null });
 
 /**
  * A page names itself in the head: the title (otherwise the section's name),
  * one quiet line beneath, and on sub-pages the way back.
  */
-export function PageHead({ title, line, back }: { title?: string; line?: ReactNode; back?: { to: string; label: string } }) {
+export function PageHead({
+  title,
+  line,
+  back,
+  action,
+}: {
+  title?: string;
+  line?: ReactNode;
+  back?: { to: string; label: string };
+  action?: ReactNode;
+}) {
   const slots = useContext(HeadContext);
   return (
     <>
@@ -31,6 +43,7 @@ export function PageHead({ title, line, back }: { title?: string; line?: ReactNo
           </Link>,
           slots.back,
         )}
+      {action && (slots.action ? createPortal(action, slots.action) : action)}
       {/* Without the layout's head (tests): the title stands as a heading of its own. */}
       {!slots.title && title && <h1 className="visually-hidden">{title}</h1>}
     </>

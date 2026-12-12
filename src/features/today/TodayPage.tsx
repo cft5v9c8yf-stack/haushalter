@@ -80,7 +80,14 @@ export function TodayPage() {
 
   return (
     <>
-      <PageHead line={formatLong(today)} />
+      <PageHead
+        line={formatLong(today)}
+        action={
+          <Link to="/eintragen" className="head-plus" aria-label="Eintragen: Ausgabe oder Einnahme">
+            <Icon name="plus" plain />
+          </Link>
+        }
+      />
       <section className="card" aria-label="Noch in den Töpfen">
         <div className="label-caps">Noch in den Töpfen</div>
         <div className="big-sum">{formatEuro(restsTotal(h, month))}</div>
@@ -180,10 +187,6 @@ export function TodayPage() {
       )}
 
       <PotTiles month={month} pots={pots} />
-
-      <Link to="/eintragen" className="btn primary wide">
-        Ausgabe eintragen
-      </Link>
     </>
   );
 }

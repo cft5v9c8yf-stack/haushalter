@@ -1,16 +1,16 @@
 import { ask } from '../../app/ask';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useAct } from '../../app/useAct';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
 import { addBooking, deleteBooking, updateBooking, type BookingInput } from '../../domain/actions';
-import { formatLong, isValidIsoDate, monthName } from '../../domain/dates';
+import { addDays, formatMedium, isValidIsoDate, monthName } from '../../domain/dates';
 import { accountLabel, activeAccounts, balances, expectedStatus, mainAccount, monthlyPots, openMonth, potRest, savingsBalance, savingsPots, tillEffect } from '../../domain/ledger';
 import type { Booking, BookingKind } from '../../domain/model';
-import { formatEuro, type Cents } from '../../domain/money';
+import { formatEuro, formatEuroShort, type Cents } from '../../domain/money';
 import { AmountField, Seg } from '../../ui/bits';
-import { PageHead } from '../../ui/PageHeader';
+import { Icon } from '../../ui/Icons';
 
 const KINDS: { value: BookingKind; label: string }[] = [
   { value: 'expense', label: 'Ausgabe' },
@@ -116,6 +116,9 @@ export function EntryPage() {
 
   const chooseKind = (k: BookingKind) => {
     setKind(k);
+    // A new income mostly comes to the account, a new expense is mostly paid in cash.
+    if (!editing && mainId && k === 'income' && where === CASH) setWhere(mainId);
+    if (!editing && k === 'expense' && where === mainId && !several) setWhere(CASH);
     // Withdrawal and transfer always start from an account.
     if ((k === 'withdrawal' || k === 'transfer') && where === CASH) setWhere(mainId ?? CASH);
   };
@@ -147,10 +150,26 @@ export function EntryPage() {
     return { accounts: accountsAfter, cash };
   }, [h, month, draft, editing]);
 
+  // The window closes back to where it was opened from; opened directly, to "Heute".
+  const close = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) void navigate(-1);
+    else void navigate('/', { replace: true });
+  };
+  const head = (title: string | null, beside?: ReactNode) => (
+    <div className="window-head">
+      <button type="button" className="icon-btn" aria-label="Schließen" onClick={close}>
+        <Icon name="close" plain />
+      </button>
+      {title ? <h1 className="window-title">{title}</h1> : <h1 className="visually-hidden">Eintragen</h1>}
+      {beside}
+    </div>
+  );
+
   if (!month) {
     return (
       <>
-        <PageHead title="Eintragen" back={{ to: '/', label: 'Heute' }} />
+        {head('Eintragen')}
         <p className="hint">Gerade ist kein Monat freigegeben. Plane zuerst den neuen Monat; dann kannst du wieder eintragen.</p>
         <Link to="/monat/planen" className="btn primary wide">
           Monat planen
@@ -161,7 +180,7 @@ export function EntryPage() {
   if (id && !editing) {
     return (
       <>
-        <PageHead title="Eintrag" back={{ to: '/', label: 'Heute' }} />
+        {head('Eintrag')}
         <p className="hint">Diesen Eintrag gibt es nicht mehr.</p>
       </>
     );
@@ -221,13 +240,21 @@ export function EntryPage() {
     else void navigate('/', { replace: true });
   };
 
+  const kindSeg = (
+    <Seg label="Art des Eintrags" value={kind === 'refund' ? 'income' : kind} options={accounts.length > 1 ? [...KINDS, TRANSFER] : KINDS} onChange={chooseKind} full />
+  );
+  const noteLabel = kind === 'income' || kind === 'refund' ? 'Woher (freiwillig)' : kind === 'transfer' ? 'Notiz (freiwillig)' : 'Wofür (freiwillig)';
+  const dayText = date === today ? 'Heute' : date === addDays(today, -1) ? 'Gestern' : isValidIsoDate(date) ? formatMedium(date) : 'Tag wählen';
+  const submitLabel = editing ? 'Änderung speichern' : kind === 'expense' && pot ? `In „${pot.name}“ eintragen` : BUTTON[kind];
+  const potLine = (p: { id: string; kind: string }) => {
+    if (p.kind !== 'monthly') return `zurückgelegt ${formatEuroShort(savingsBalance(h, p.id))}`;
+    const rest = potRest(h, month, p.id);
+    return rest >= 0 ? `noch ${formatEuroShort(rest)}` : `${formatEuroShort(-rest)} über dem Plan`;
+  };
+
   return (
     <>
-      <PageHead
-        title={editing ? 'Eintrag ändern' : 'Eintragen'}
-        line={formatLong(today)}
-        back={editing ? { to: '/woche', label: 'Woche' } : { to: '/', label: 'Heute' }}
-      />
+      {editing ? head('Eintrag ändern') : head(null, kindSeg)}
       {locked || special ? (
         <p className="hint">
           {locked
@@ -236,139 +263,156 @@ export function EntryPage() {
         </p>
       ) : (
         <form
+          className="entry-form"
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
         >
-          <Seg label="Art des Eintrags" value={kind === 'refund' ? 'income' : kind} options={accounts.length > 1 ? [...KINDS, TRANSFER] : KINDS} onChange={chooseKind} full />
+          {editing && kindSeg}
 
-          <section className="card">
-            <div className="amount-row">
-              <AmountField label="Betrag" cents={amount} onCents={setAmount} big />
-              {!several && inOut && mainId && (
-                <Seg
-                  label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'}
-                  value={where}
-                  options={[
-                    { value: CASH, label: 'Bar' },
-                    { value: mainId, label: 'Konto' },
-                  ]}
-                  onChange={setWhere}
-                  compact
-                />
-              )}
-            </div>
-            {several && inOut && (
-              <AccountChoice
+          <div className="entry-amount">
+            <AmountField label="Betrag" cents={amount} onCents={setAmount} big hideLabel autoFocus={!editing && amount === null} />
+            {!several && inOut && mainId && (
+              <Seg
                 label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'}
-                id="where-label"
-                options={[{ value: CASH, label: 'Bar' }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]}
                 value={where}
+                options={
+                  kind === 'expense'
+                    ? [
+                        { value: CASH, label: 'Bar' },
+                        { value: mainId, label: 'Konto' },
+                      ]
+                    : [
+                        { value: mainId, label: 'Aufs Konto' },
+                        { value: CASH, label: 'Bar' },
+                      ]
+                }
                 onChange={setWhere}
+                compact
               />
             )}
-            {several && (kind === 'withdrawal' || kind === 'transfer') && (
-              <AccountChoice
-                label={kind === 'withdrawal' ? 'Von welchem Konto' : 'Von'}
-                id="from-label"
-                options={accounts.map((a) => ({ value: a.id, label: a.name }))}
-                value={fromAccount}
-                onChange={(v) => {
-                  setWhere(v);
-                  if (v === toId) setToId(undefined);
-                }}
-              />
-            )}
-            {kind === 'transfer' && (
-              <AccountChoice
-                label="Auf"
-                id="to-label"
-                options={accounts.filter((a) => a.id !== fromAccount).map((a) => ({ value: a.id, label: a.name }))}
-                value={toId}
-                onChange={setToId}
-              />
-            )}
-            {kind === 'withdrawal' && (
-              <p className="field-hint">{several ? 'In den Geldbeutel.' : 'Vom Konto in den Geldbeutel.'} Das ist keine Ausgabe; kein Topf wird berührt.</p>
-            )}
-            {kind === 'transfer' && <p className="field-hint">Von einem Konto auf ein anderes. Das ist keine Ausgabe; kein Topf wird berührt.</p>}
+          </div>
+          {several && inOut && (
+            <AccountChoice
+              label={kind === 'expense' ? 'Bezahlt mit' : 'Eingegangen'}
+              id="where-label"
+              options={[{ value: CASH, label: 'Bar' }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]}
+              value={where}
+              onChange={setWhere}
+            />
+          )}
+          {several && (kind === 'withdrawal' || kind === 'transfer') && (
+            <AccountChoice
+              label={kind === 'withdrawal' ? 'Von welchem Konto' : 'Von'}
+              id="from-label"
+              options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+              value={fromAccount}
+              onChange={(v) => {
+                setWhere(v);
+                if (v === toId) setToId(undefined);
+              }}
+            />
+          )}
+          {kind === 'transfer' && (
+            <AccountChoice
+              label="Auf"
+              id="to-label"
+              options={accounts.filter((a) => a.id !== fromAccount).map((a) => ({ value: a.id, label: a.name }))}
+              value={toId}
+              onChange={setToId}
+            />
+          )}
+          {kind === 'withdrawal' && (
+            <p className="field-hint">{several ? 'In den Geldbeutel.' : 'Vom Konto in den Geldbeutel.'} Das ist keine Ausgabe; kein Topf wird berührt.</p>
+          )}
+          {kind === 'transfer' && <p className="field-hint">Von einem Konto auf ein anderes. Das ist keine Ausgabe; kein Topf wird berührt.</p>}
 
-            {(kind === 'income' || kind === 'refund') && (
-              <AccountChoice
+          {kind === 'income' && expectedChoices.length > 0 && (
+            <AccountChoice
+              label="Ist das eine erwartete Einnahme?"
+              id="expected-label"
+              options={[
+                ...expectedChoices.map((x) => ({ value: x.item.id, label: `${x.item.note} · ${formatEuro(x.item.amount)}` })),
+                { value: '', label: 'Nein, eine andere' },
+              ]}
+              value={expectedId}
+              onChange={(v) => {
+                setExpectedId(v);
+                const item = expectedChoices.find((x) => x.item.id === v)?.item;
+                if (item && amount === null) setAmount(item.amount);
+                if (item && !note.trim()) setNote(item.note);
+              }}
+            />
+          )}
+          {(kind === 'income' || kind === 'refund') && (
+            <div className="inline-choice">
+              <span aria-hidden="true">Ist das eine Erstattung?</span>
+              <Seg
                 label="Ist das eine Erstattung?"
-                id="refund-label"
+                value={kind}
                 options={[
                   { value: 'income', label: 'Nein' },
-                  { value: 'refund', label: 'Ja, zurück in einen Topf' },
+                  { value: 'refund', label: 'Ja' },
                 ]}
-                value={kind}
-                onChange={(v) => setKind(v as BookingKind)}
+                onChange={(v) => setKind(v)}
+                compact
               />
-            )}
-            {kind === 'refund' && <p className="field-hint">Geld, das für etwas Gekauftes zurückkommt, etwa für zurückgegebene Ware. Es geht in den Topf zurück, aus dem es ausgegeben wurde.</p>}
+            </div>
+          )}
+          {kind === 'refund' && <p className="field-hint">Geld, das für etwas Gekauftes zurückkommt, etwa für zurückgegebene Ware. Es geht in den Topf zurück, aus dem es ausgegeben wurde.</p>}
 
-            {kind === 'income' && expectedChoices.length > 0 && (
-              <AccountChoice
-                label="Ist das eine erwartete Einnahme?"
-                id="expected-label"
-                options={[
-                  ...expectedChoices.map((x) => ({ value: x.item.id, label: `${x.item.note} · ${formatEuro(x.item.amount)}` })),
-                  { value: '', label: 'Nein, eine andere' },
-                ]}
-                value={expectedId}
-                onChange={(v) => {
-                  setExpectedId(v);
-                  const item = expectedChoices.find((x) => x.item.id === v)?.item;
-                  if (item && amount === null) setAmount(item.amount);
-                  if (item && !note.trim()) setNote(item.note);
+          {toPot && (
+            <div className="field">
+              <span className="field-label" id="pot-label">
+                {kind === 'refund' ? 'Zurück in den Topf' : 'Aus welchem Topf?'}
+              </span>
+              <div className="choice-grid pot-pick" role="group" aria-labelledby="pot-label">
+                {[...running, ...saving].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={p.kind === 'monthly' ? undefined : 'is-saved'}
+                    aria-pressed={potId === p.id}
+                    aria-label={p.name}
+                    aria-describedby={`pot-line-${p.id}`}
+                    onClick={() => setPotId(p.id)}
+                  >
+                    {p.name}
+                    <small id={`pot-line-${p.id}`}>{potLine(p)}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="entry-extras">
+            <label className="date-chip">
+              <Icon name="calendar" plain />
+              <span>{dayText}</span>
+              <input
+                aria-label="Tag"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                onClick={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {
+                    // Not offered everywhere: the field opens by itself.
+                  }
                 }}
               />
-            )}
-            {toPot && (
-              <div className="field">
-                <span className="field-label" id="pot-label">
-                  {kind === 'refund' ? 'Zurück in den Topf' : 'Topf'}
-                </span>
-                <div className="choice-grid" role="group" aria-labelledby="pot-label">
-                  {running.map((p) => (
-                    <button key={p.id} type="button" aria-pressed={potId === p.id} onClick={() => setPotId(p.id)}>
-                      {p.name}
-                    </button>
-                  ))}
-                </div>
-                {saving.length > 0 && (
-                  <>
-                    <span className="field-label" id="saved-label" style={{ marginTop: 10 }}>
-                      {kind === 'refund' ? 'Ins Zurückgelegte' : 'Aus dem Zurückgelegten'}
-                    </span>
-                    <div className="choice-grid" role="group" aria-labelledby="saved-label">
-                      {saving.map((p) => (
-                        <button key={p.id} type="button" aria-pressed={potId === p.id} onClick={() => setPotId(p.id)}>
-                          {p.name}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            <div className="field">
-              <label htmlFor="note">{kind === 'income' ? 'Woher (freiwillig)' : kind === 'transfer' ? 'Notiz (freiwillig)' : 'Wofür (freiwillig)'}</label>
-              <input id="note" className="input" value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" enterKeyHint="done" />
-            </div>
-            <div className="field">
-              <label htmlFor="date">Tag</label>
-              <input id="date" className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-              {date.slice(0, 7) !== month.id && isValidIsoDate(date) && (
-                <p className="field-hint">Der Eintrag zählt zum {monthName(month.id)}, dem Monat, der gerade läuft.</p>
-              )}
-            </div>
-          </section>
+            </label>
+            <label className="entry-note">
+              <span className="visually-hidden">{noteLabel}</span>
+              <input id="note" className="input" placeholder={noteLabel} value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" enterKeyHint="done" />
+            </label>
+          </div>
+          {date.slice(0, 7) !== month.id && isValidIsoDate(date) && <p className="field-hint">Der Eintrag zählt zum {monthName(month.id)}, dem Monat, der gerade läuft.</p>}
 
           {(potHint || effect) && (
-            <p className="hint">
+            <p className="field-hint entry-hint">
               {potHint}{' '}
               {effect && draft && effectText(draft, effect, several, (a) => accountLabel(h, a))}
               {kind === 'income' && expectedNote(expectedChoices.find((x) => x.item.id === expectedId)?.item.amount, amount)}
@@ -376,7 +420,7 @@ export function EntryPage() {
           )}
 
           <button type="submit" className="btn primary wide" disabled={!valid || busy}>
-            {editing ? 'Änderung speichern' : BUTTON[kind]}
+            {submitLabel}
           </button>
           {editing && (
             <div className="button-row">
