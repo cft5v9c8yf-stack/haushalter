@@ -234,7 +234,7 @@ export function EntryPage() {
       // To the place where something is missing.
       window.setTimeout(() => {
         const el = document.querySelector<HTMLElement>('.entry-form [data-missing="true"]');
-        el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
         (el?.matches('input') ? el : el?.querySelector<HTMLElement>('input, button'))?.focus({ preventScroll: true });
       });
       return;
