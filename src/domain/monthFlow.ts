@@ -286,6 +286,14 @@ export function releasedPlan(h: Household, month: Month): { plans: Record<string
   return { plans, rates };
 }
 
+/**
+ * The month the setup opened: the first of all. Its rates are no rates put
+ * aside in it; they count from the next month on (0.15.5).
+ */
+export function isSetupMonth(h: Household, month: Month): boolean {
+  return h.months.every((m) => m.id >= month.id);
+}
+
 /** A first plan for the next month: the giving, plans and rates of the last month, the fixed costs due. */
 export function draftPlan(h: Household): PlanInput | undefined {
   const next = nextToPlan(h);

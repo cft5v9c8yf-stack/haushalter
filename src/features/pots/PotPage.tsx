@@ -22,7 +22,7 @@ import {
 import type { Household, Month, Pot, SavingsMove } from '../../domain/model';
 import { formatEuro, formatEuroShort, sum, type Cents } from '../../domain/money';
 import { bookingLabel } from '../../domain/tags';
-import { monthsUntil, neededRate } from '../../domain/monthFlow';
+import { isSetupMonth, monthsUntil, neededRate, releasedPlan } from '../../domain/monthFlow';
 import { AmountField, Bar, Seg, Sheet } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
 import { MonthSelect } from '../../ui/MonthSelect';
@@ -347,7 +347,9 @@ function SavingPot({ pot }: { pot: Pot }) {
   const from: MonthId = month?.id ?? monthOf(today);
   const needed = neededRate(h, pot, month ? addMonths(month.id, 1) : from);
   const items = history(h, pot);
-  const rate = month?.rates[pot.id] ?? 0;
+  // In the month of the setup the rate counts from the next month on: say so, with the rate as planned.
+  const firstMonth = month !== undefined && isSetupMonth(h, month);
+  const rate = month ? (firstMonth ? (releasedPlan(h, month).rates[pot.id] ?? 0) : (month.rates[pot.id] ?? 0)) : 0;
   const goal = pot.kind === 'goal';
 
   return (
@@ -390,7 +392,7 @@ function SavingPot({ pot }: { pot: Pot }) {
         )}
         {month && (
           <div className="kv">
-            <span>Rate im {monthName(month.id)}</span>
+            <span>{firstMonth ? `Rate ab ${monthName(addMonths(month.id, 1))}` : `Rate im ${monthName(month.id)}`}</span>
             <span className="num">{formatEuroShort(rate)}</span>
           </div>
         )}

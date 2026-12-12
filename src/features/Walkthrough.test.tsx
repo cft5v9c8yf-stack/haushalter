@@ -8,15 +8,18 @@ import { addBooking } from '../domain/actions';
 import { exampleDecember10, potId } from '../domain/example';
 import { savingsBalance } from '../domain/ledger';
 import { euro } from '../domain/money';
+import { setupHousehold } from '../domain/setup';
 import { renderPage } from '../test/render';
 import { EntryPage } from './entry/EntryPage';
 import { MonthPage } from './month/MonthPage';
+import { PotPage } from './pots/PotPage';
 import { TodayPage } from './today/TodayPage';
 
 const routes = [
   { path: '/', element: <TodayPage /> },
   { path: '/eintragen', element: <EntryPage /> },
   { path: '/monat', element: <MonthPage /> },
+  { path: '/toepfe/:id', element: <PotPage /> },
 ];
 
 beforeEach(() => {
@@ -72,5 +75,27 @@ describe('Monat abschließen', () => {
     await renderPage(exampleDecember10(), '/monat', routes);
     expect(await screen.findByText(/Abschließen kannst du ab dem 27\. Dezember/)).toBeTruthy();
     expect((screen.getByRole('button', { name: /Abschließen und Januar planen/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('Sparziel im Monat der Einrichtung', () => {
+  it('names the rate from the next month on', async () => {
+    const h = setupHousehold(
+      {
+        today: '2026-12-10',
+        giving: 0,
+        givenThisMonth: false,
+        fixed: [],
+        pots: [{ name: 'Unvorhergesehenes', plan: euro(100), spent: 0, buffer: true }],
+        savings: [{ name: 'Urlaub', kind: 'goal', saved: euro(400), target: euro(1500), targetMonth: '2027-07', rate: euro(150) }],
+        accounts: [{ name: 'Girokonto', balance: euro(2000) }],
+        cash: 0,
+      },
+      'n',
+    );
+    await renderPage(h, `/toepfe/${potId(h, 'Urlaub')}`, routes);
+    const row = (await screen.findByText('Rate ab Januar')).closest('.kv')!;
+    expect(row.textContent).toContain('150');
+    expect(screen.queryByText('Rate im Dezember')).toBeNull();
   });
 });

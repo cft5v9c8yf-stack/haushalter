@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.5',
+    date: '2026-12-12',
+    title: 'Rate ab dem nächsten Monat',
+    changes: [
+      { area: 'Sparziele', text: 'Im Monat der Einrichtung steht bei einem Sparziel und der Rücklage „Rate ab Januar“ statt „Rate im Dezember“: Die Rate zählt erst ab dem nächsten Monat.' },
+      { area: 'Einrichtung', text: 'Bei der Spende ist „Im Dezember schon gegeben“ nicht mehr vorab angehakt. Du entscheidest selbst, wie bei den festen Kosten; ohne Haken gibst du sie unter „Heute“.' },
+    ],
+  },
+  {
     version: '0.15.4',
     date: '2026-12-12',
     title: 'Fehler aus dem Durchgang behoben',

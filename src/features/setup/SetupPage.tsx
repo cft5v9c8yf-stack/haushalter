@@ -64,7 +64,7 @@ function freshDraft(): Draft {
   return {
     step: 0,
     giving: null,
-    given: true,
+    given: false,
     fixed: [],
     pots: DEFAULT_POTS.map((p) => ({ key: key(), name: p.name, plan: null, spent: null, buffer: p.buffer })),
     savings: DEFAULT_SAVINGS.map((s) => ({ key: key(), name: s.name, kind: s.kind, saved: null, target: null, targetMonth: '', rate: null })),
@@ -265,7 +265,7 @@ export function SetupPage() {
               {(d.giving ?? 0) > 0 && (
                 <label className="check-line">
                   <input type="checkbox" checked={d.given} onChange={(e) => set({ given: e.target.checked })} />
-                  Für {mName} schon gegeben
+                  Im {mName} schon gegeben
                 </label>
               )}
             </section>
