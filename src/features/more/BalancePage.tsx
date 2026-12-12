@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useAct } from '../../app/useAct';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
@@ -11,7 +12,8 @@ import { reconcile } from '../../domain/monthFlow';
 import { AmountField, Sheet } from '../../ui/bits';
 import { Icon } from '../../ui/Icons';
 import { PageHead } from '../../ui/PageHeader';
-import { tillRows, toBalances, typedFromApp, type TillRow, type Typed } from '../month/tills';
+import { CASH_KEY, tillRows, toBalances, typedFromApp, type TillRow, type Typed } from '../month/tills';
+import { WALLET_PARAM } from './CashBookPage';
 
 function Row({ label, cents, total }: { label: string; cents: Cents; total?: boolean }) {
   return (
@@ -45,6 +47,19 @@ export function BalancePage() {
           <Row key={r.key} label={r.label} cents={r.app} />
         ))}
         {c.expected !== 0 && <Row label="Dazu erwartet, noch nicht eingegangen" cents={c.expected} />}
+      </section>
+
+      <h2>Kassenbuch</h2>
+      <section className="list" aria-label="Kassenbuch">
+        {tillRows(h).map((r) => (
+          <Link key={r.key} className="list-row" to={`/mehr/kontostand/${r.key === CASH_KEY ? WALLET_PARAM : r.key}`}>
+            <span className="list-main">
+              <span className="list-title">{r.label}</span>
+              <span className="list-meta">Einnahmen, Ausgaben und Saldo, Monat für Monat</span>
+            </span>
+            <Icon name="chevronRight" plain />
+          </Link>
+        ))}
       </section>
 
       <h2>Wofür es bestimmt ist</h2>

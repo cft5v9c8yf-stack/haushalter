@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.0',
+    date: '2026-12-12',
+    title: 'Kassenbuch',
+    changes: [
+      { area: 'Kontostand', text: 'Neu unter „Kontostand“: das Kassenbuch, für jedes Konto und den Geldbeutel. Es steht da wie auf Papier: Datum, Beschreibung, Haben (Einnahmen), Soll (Ausgaben) und der Saldo nach jeder Zeile, oben der Saldo am Monatsanfang, unten der Stand heute oder der Endsaldo des Monats.' },
+      { area: 'Kontostand', text: 'Mit den Pfeilen blätterst du Monat für Monat zurück. Der Endsaldo eines Monats ist der Saldo am Anfang des nächsten; so lässt sich jede Zeile mit dem Kontoauszug vergleichen.' },
+    ],
+  },
+  {
     version: '0.14.0',
     date: '2026-12-12',
     title: 'Menü bei den festen Kosten',

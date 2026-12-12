@@ -1767,3 +1767,120 @@ textarea.input {
   margin-right: 4px;
   color: var(--icon-gold);
 }
+
+/* ------------------------------------------------------------ cash book */
+.cashbook-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.cashbook-month h2 {
+  margin: 0;
+  flex: 1;
+  text-align: center;
+}
+.cashbook-month .icon-btn:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+/* Like a page of the paper book: ruled lines, a rule between the columns. */
+.cashbook-sheet {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  padding: 4px 0;
+  overflow-x: auto;
+}
+.cashbook {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  line-height: 1.3;
+}
+.cashbook th {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  text-align: center;
+  vertical-align: bottom;
+  white-space: nowrap;
+  padding: 8px 6px 6px;
+  border-bottom: 1.5px solid var(--field-line);
+}
+.cashbook td {
+  padding: 7px 6px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cashbook th + th,
+.cashbook td + td {
+  border-left: 1px solid var(--rule);
+}
+.cashbook .amt {
+  text-align: right;
+  width: 1%;
+}
+.cashbook th.amt {
+  text-align: center;
+}
+.cashbook .nr {
+  color: var(--muted);
+  width: 1%;
+}
+.cashbook td.what {
+  white-space: normal;
+  font-family: var(--serif);
+  font-size: 0.9rem;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.cashbook td.what small {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.cashbook tr.edge td {
+  font-weight: 600;
+}
+.cashbook tr:last-child td {
+  border-bottom: 0;
+}
+/* On a narrow phone the number column steps aside so the description keeps room. */
+@media (max-width: 420px) {
+  .cashbook .nr {
+    display: none;
+  }
+  .cashbook th + th,
+  .cashbook td + td {
+    border-left: 0;
+  }
+  .cashbook th:nth-child(n + 3),
+  .cashbook td:nth-child(n + 3) {
+    border-left: 1px solid var(--rule);
+  }
+  .cashbook th,
+  .cashbook td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .cashbook {
+    font-size: 0.78rem;
+  }
+  .cashbook td.what {
+    font-size: 0.82rem;
+  }
+  .cashbook th,
+  .cashbook td {
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+}
