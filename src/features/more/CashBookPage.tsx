@@ -18,7 +18,7 @@ const shortDate = (d: IsoDate) => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
 
 /**
  * The cash book of one account or the wallet, laid out like the paper one:
- * number, date, what it was, money in (Haben), money out (Soll), and the
+ * number, date, what it was, money in, money out, and the
  * balance after each line. Opening balance first, closing balance last; month by month.
  * The first month starts on the day the book opened, with the balance entered then.
  */
@@ -80,11 +80,11 @@ export function CashBookPage() {
               <th scope="col" className="nr">Nr</th>
               <th scope="col">Datum</th>
               <th scope="col">Beschreibung</th>
-              <th scope="col" className="amt" title="Einnahmen">
-                Haben
+              <th scope="col" className="amt">
+                Einnahmen
               </th>
-              <th scope="col" className="amt" title="Ausgaben">
-                Soll
+              <th scope="col" className="amt">
+                Ausgaben
               </th>
               <th scope="col" className="amt">
                 Saldo

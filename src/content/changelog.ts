@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.7',
+    date: '2026-12-12',
+    title: 'Einnahmen und Ausgaben im Kassenbuch',
+    changes: [
+      { area: 'Kassenbuch', text: 'Die Spalten heißen jetzt „Einnahmen“ und „Ausgaben“ statt „Haben“ und „Soll“. So kann nichts verwechselt werden: Auf dem Kontoauszug der Bank stehen Soll und Haben genau umgekehrt wie im eigenen Kassenbuch.' },
+    ],
+  },
+  {
     version: '0.15.6',
     date: '2026-12-12',
     title: 'Kassenbuch ab dem Tag der Einrichtung',
