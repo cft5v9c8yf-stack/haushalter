@@ -69,7 +69,6 @@ describe('Feste Kosten', () => {
 describe('Monat abschließen', () => {
   it('reconciles, puts Haushalt aside for Urlaub and leaves 3.512,00 € for January', async () => {
     at('2026-12-31T18:00:00');
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const start = exampleDecemberEnd();
     const { db, router } = await renderPage(start, '/monat', routes);
     expect(await screen.findByText(eur('4.657,00 €'))).toBeTruthy();
@@ -81,6 +80,7 @@ describe('Monat abschließen', () => {
     const total = screen.getByText('Für Januar zu verteilen').closest('.kv')!;
     expect(total.textContent).toContain(nb('3.512,00 €'));
     fireEvent.click(screen.getByRole('button', { name: 'Abschließen und Januar planen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Dezember abschließen' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/monat/planen'));
     const h = (await loadHousehold(db))!;
     const dec = h.months.find((m) => m.id === '2026-12')!;

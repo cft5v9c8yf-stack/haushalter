@@ -175,6 +175,14 @@ export function deleteBooking(h: Household, id: string): Household {
   return { ...h, bookings: h.bookings.filter((x) => x.id !== id) };
 }
 
+/** Takes a deletion back: the booking returns as it was, while its month is open. */
+export function restoreBooking(h: Household, b: Booking): Household {
+  if (h.bookings.some((x) => x.id === b.id)) return h;
+  if (h.months.find((m) => m.id === b.month)?.status !== 'open')
+    throw new RuleError('Der Monat ist inzwischen abgeschlossen. Trag den Eintrag neu ein.');
+  return { ...h, bookings: [...h.bookings, b] };
+}
+
 // ------------------------------------------------------------------ fixed costs of the month
 
 /** Confirms that a fixed cost was debited: only now it leaves the account. */

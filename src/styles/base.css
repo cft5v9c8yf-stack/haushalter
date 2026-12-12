@@ -441,6 +441,24 @@ nav.tabs a[aria-current='page'] {
 .toast.show {
   opacity: 0.94;
 }
+.toast.with-action.show {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 4px 16px;
+}
+.toast-action {
+  font: inherit;
+  font-weight: 600;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--paper) 45%, transparent);
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
 
 .demo-banner {
   font-family: var(--sans);

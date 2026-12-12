@@ -75,13 +75,15 @@ describe('Rückblick', () => {
 
 describe('Sichern', () => {
   it('deletes everything only after asking twice', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true).mockReturnValueOnce(false);
     const { db } = await renderPage(exampleDecember10(), '/mehr/sichern', routes);
     fireEvent.click(await screen.findByRole('button', { name: 'Alles auf diesem Gerät löschen' }));
-    expect(confirm).toHaveBeenCalledTimes(2);
+    fireEvent.click(await screen.findByRole('button', { name: 'Weiter' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Abbrechen' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect((await loadHousehold(db))!.bookings.length).toBeGreaterThan(0);
-    confirm.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Alles auf diesem Gerät löschen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Weiter' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Alles löschen' }));
     await waitFor(async () => expect(await loadHousehold(db)).toBeUndefined());
   });
 });

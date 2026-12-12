@@ -23,8 +23,8 @@ export function BackupPage() {
   };
 
   const deleteAll = async () => {
-    if (!ask('Wirklich alles löschen? Alle Töpfe, Monate und Einträge auf diesem Gerät gehen verloren.')) return;
-    if (!ask('Ein letztes Mal: Ist eine Sicherung heruntergeladen? Gelöscht ist gelöscht.')) return;
+    if (!(await ask('Wirklich alles löschen? Alle Töpfe, Monate und Einträge auf diesem Gerät gehen verloren.', 'Weiter'))) return;
+    if (!(await ask('Ist eine Sicherung heruntergeladen? Gelöscht ist gelöscht.', 'Alles löschen'))) return;
     try {
       await store.clear();
       clearDevicePreferences();
@@ -73,7 +73,7 @@ export function LoadBackup({ label = 'Sicherung laden', quiet }: { label?: strin
       const loaded = readBackup(await f.text());
       const dates = loaded.bookings.map((b) => b.date).sort();
       const span = dates.length ? ` mit ${dates.length} Einträgen bis ${formatNumeric(dates.at(-1)!)}` : '';
-      if (!ask(`Sicherung${span} laden? Alles, was jetzt auf diesem Gerät steht, wird dadurch ersetzt.`)) return;
+      if (!(await ask(`Sicherung${span} laden? Alles, was jetzt auf diesem Gerät steht, wird dadurch ersetzt.`, 'Sicherung laden'))) return;
       await store.replace(loaded);
       // Drafts of the setup or a plan belong to what was there before.
       for (const k of ['hh:setup', 'hh:plan']) localStorage.removeItem(k);
