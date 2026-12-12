@@ -421,7 +421,7 @@ function SavingPot({ pot }: { pot: Pot }) {
         {items.map((i) => (
           <div key={i.id} className="list-row">
             <span className="list-main">
-              <span className="list-title">{i.title}</span>
+              <span className="list-title one-line">{i.title}</span>
               <span className="list-meta">{formatNumeric(i.date)}</span>
             </span>
             <span className="list-end num">{formatEuro(i.amount, { sign: true })}</span>

@@ -66,8 +66,8 @@ export function BookingRow({ h, b, withDay }: { h: Household; b: Booking; withDa
   const inner = (
     <>
       <span className="list-main">
-        <span className="list-title">{bookingTitle(h, b)}</span>
-        <span className="list-meta">{bookingMeta(h, b, withDay)}</span>
+        <span className="list-title one-line">{bookingTitle(h, b)}</span>
+        <span className="list-meta one-line">{bookingMeta(h, b, withDay)}</span>
       </span>
       <span className="list-end num">{bookingAmount(b)}</span>
     </>

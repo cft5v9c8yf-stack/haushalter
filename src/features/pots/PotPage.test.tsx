@@ -59,7 +59,7 @@ describe('Topf', () => {
     const h = exampleDecember10();
     await renderPage(h, `/toepfe/${potId(h, 'Lebensmittel')}`, routes);
     expect(await screen.findByText('288,00 €')).toBeTruthy();
-    expect(screen.getByText('Aldi, Großeinkauf')).toBeTruthy();
+    expect(screen.getByText('Aldi · Großeinkauf')).toBeTruthy();
     expect(screen.getByRole('img', { name: /Plan 900/ })).toBeTruthy();
   });
 });

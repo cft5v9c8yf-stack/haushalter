@@ -5,13 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadHousehold } from '../../data/db';
 import { exampleDecember10 } from '../../domain/example';
 import { renderPage } from '../../test/render';
-import { EvaluationPage } from '../more/EvaluationPage';
+import { EvaluationPage, EvaluationsPage } from '../more/EvaluationPage';
 import { EntryPage } from './EntryPage';
 
 const routes = [
   { path: '/', element: <p>Heute</p> },
   { path: '/eintragen', element: <EntryPage /> },
-  { path: '/mehr/auswertungen', element: <EvaluationPage /> },
+  { path: '/mehr/auswertungen', element: <EvaluationsPage /> },
+  { path: '/mehr/auswertungen/:id', element: <EvaluationPage /> },
 ];
 
 beforeEach(() => {
@@ -53,17 +54,18 @@ describe('Tags beim Eintragen', () => {
 });
 
 describe('Auswertungen', () => {
-  it('add up a tag and save it under a name', async () => {
+  it('add up a tag, show the result first, and are saved under a name', async () => {
     const { db } = await renderPage(exampleDecember10(), '/mehr/auswertungen', routes);
+    fireEvent.click(await screen.findByRole('link', { name: 'Neue Auswertung' }));
     expect(await screen.findByText('Wähle einen oder mehrere Tags.')).toBeTruthy();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Tags' })).getByRole('button', { name: 'Aldi' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Schon verwendet' })).getByRole('button', { name: 'Aldi' }));
     const result = screen.getByRole('region', { name: 'Ergebnis' });
     expect(within(result).getByText('399,10 €')).toBeTruthy();
     expect(within(result).getByText('Dezember 2026')).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Einträge der Auswertung' })).getByText('Aldi, Großeinkauf')).toBeTruthy();
-    // Over three months: month by month.
+    expect(within(screen.getByRole('region', { name: 'Einträge der Auswertung' })).getByText('Aldi · Großeinkauf')).toBeTruthy();
+    // Over three months: month by month, in the same card.
     fireEvent.change(screen.getByLabelText('Zeitraum'), { target: { value: 'last3' } });
-    expect(within(screen.getByRole('region', { name: 'Verlauf über die Monate' })).getAllByText('0 €')).toHaveLength(2);
+    expect(within(screen.getByRole('group', { name: 'Verlauf über die Monate' })).getAllByText('0 €')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Auswertung speichern' }));
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Aldi');
     fireEvent.click(screen.getByRole('button', { name: 'Unter diesem Namen speichern' }));
@@ -71,7 +73,10 @@ describe('Auswertungen', () => {
       const h = await loadHousehold(db);
       expect(h!.settings.evaluations).toMatchObject([{ name: 'Aldi', tags: ['Aldi'], period: { kind: 'last3' } }]);
     });
-    expect(await screen.findByRole('region', { name: 'Gespeicherte Auswertungen' })).toBeTruthy();
+    // Saved, it opens with its result; what it counts stands in one line.
+    expect(await screen.findByText('Aldi · Letzte 3 Monate')).toBeTruthy();
+    expect(screen.queryByLabelText('Zeitraum')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ändern' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Auswertung löschen' })).toBeTruthy();
   });
 });

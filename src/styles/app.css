@@ -1506,7 +1506,7 @@ textarea.input {
   outline-offset: 2px;
 }
 .tag-field input {
-  flex: 1 1 7em;
+  flex: 1 1 4em;
   min-width: 0;
   min-height: 30px;
   border: 0;
@@ -1563,7 +1563,7 @@ textarea.input {
   align-items: center;
   gap: 4px;
   min-height: 34px;
-  padding: 4px 12px 4px 8px;
+  padding: 4px 12px;
   border: 1px solid var(--field-line);
   border-radius: 999px;
   background: transparent;
@@ -1592,4 +1592,47 @@ textarea.input {
 }
 .field-pair > .field {
   min-width: 0;
+}
+/* A row of a list in one line: what does not fit ends in an ellipsis. */
+.list-main > .one-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+/* An evaluation: what it counts in one line, the result beneath. */
+.eval-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 12px;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.eval-summary-text {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.eval-setup .field:first-child {
+  margin-top: 0;
+}
+.eval-setup .tag-suggest {
+  margin-top: 10px;
+}
+.eval-result {
+  margin-top: 16px;
+}
+.eval-line {
+  margin: 2px 0 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.eval-bars {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
 }

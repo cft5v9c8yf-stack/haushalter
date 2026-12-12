@@ -15,7 +15,7 @@ import { MorePage } from '../features/more/MorePage';
 import { FixedCostsPage } from '../features/fixed/FixedCostsPage';
 import { ReviewPage } from '../features/review/ReviewPage';
 import { BalancePage } from '../features/more/BalancePage';
-import { EvaluationPage } from '../features/more/EvaluationPage';
+import { EvaluationPage, EvaluationsPage } from '../features/more/EvaluationPage';
 import { BackupPage } from '../features/more/BackupPage';
 import { AboutPage } from '../features/more/AboutPage';
 import { SetupPage } from '../features/setup/SetupPage';
@@ -50,7 +50,8 @@ export const router = (IS_DEMO ? createHashRouter : createBrowserRouter)(
             { path: 'mehr', element: <MorePage /> },
             { path: 'mehr/feste-kosten', element: <FixedCostsPage /> },
             { path: 'mehr/rueckblick', element: <ReviewPage /> },
-            { path: 'mehr/auswertungen', element: <EvaluationPage /> },
+            { path: 'mehr/auswertungen', element: <EvaluationsPage /> },
+            { path: 'mehr/auswertungen/:id', element: <EvaluationPage /> },
             { path: 'mehr/kontostand', element: <BalancePage /> },
             { path: 'mehr/sichern', element: <BackupPage /> },
             { path: 'mehr/ueber', element: <AboutPage /> },

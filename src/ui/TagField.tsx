@@ -92,7 +92,6 @@ export function TagField({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => take([t])}
             >
-              <Icon name="plus" plain />
               {t}
             </button>
           ))}

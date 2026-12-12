@@ -67,20 +67,20 @@ export function knownTags(h: Household): string[] {
 
 /**
  * Tags to offer while entering. With text typed: those that begin with it,
- * then those that contain it. Without: the ones used most with this pot, then
- * the ones used most at all.
+ * then those that contain it. Without: only the few used most with this pot,
+ * so the window stays calm.
  */
-export function suggestTags(h: Household, typed: string, chosen: readonly string[], potId?: string, limit = 6): string[] {
+export function suggestTags(h: Household, typed: string, chosen: readonly string[], potId?: string, limit = 5): string[] {
   const taken = new Set(chosen.map(key));
   const q = key(cleanTag(typed));
-  const all = tagUses(h).map((u) => u.tag).filter((t) => !taken.has(key(t)));
   if (q) {
+    const all = tagUses(h).map((u) => u.tag).filter((t) => !taken.has(key(t)));
     const starts = all.filter((t) => key(t).startsWith(q) && key(t) !== q);
     const contains = all.filter((t) => !key(t).startsWith(q) && key(t).includes(q));
     return [...starts, ...contains].slice(0, limit);
   }
-  const withPot = potId ? tagUses(h, potId).map((u) => u.tag).filter((t) => !taken.has(key(t))) : [];
-  return [...new Set([...withPot, ...all])].slice(0, limit);
+  if (!potId) return [];
+  return tagUses(h, potId).map((u) => u.tag).filter((t) => !taken.has(key(t))).slice(0, 4);
 }
 
 /** Whether a booking carries the tags: any of them, or with `all` every one. */
@@ -92,5 +92,5 @@ export function hasTags(b: Booking, tags: readonly string[], all = false): boole
 
 /** The words a booking is known by: its tags, or its note. */
 export function bookingLabel(b: Booking): string | undefined {
-  return b.tags?.length ? b.tags.join(', ') : b.note;
+  return b.tags?.length ? b.tags.join(' · ') : b.note;
 }

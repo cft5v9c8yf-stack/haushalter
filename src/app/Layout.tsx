@@ -7,6 +7,7 @@ import { UpdateBanner } from './UpdateBanner';
 import { inSection, SECTIONS } from './routes';
 import { useSettledViewport } from './useSettledViewport';
 import { useTyping } from './useTyping';
+import { useScrollAside } from './useScrollAside';
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -21,6 +22,7 @@ export function Layout() {
   const actionRef = useCallback((action: HTMLElement | null) => setSlots((s) => (s.action === action ? s : { ...s, action })), []);
   useSettledViewport();
   useTyping();
+  useScrollAside();
 
   // On a new page: back to the top, and focus where the page begins.
   useEffect(() => {
