@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.1',
+    date: '2026-12-12',
+    title: 'Kredit ändern',
+    changes: [
+      { area: 'Feste Kosten', text: 'Auch ein Darlehen hat unter „Darlehen und Raten“ die drei Punkte. „Ändern“ öffnet Rate, Betrag insgesamt, schon Abbezahltes, erste und letzte Rate und Zinssatz; „Archivieren“ legt es ab.' },
+    ],
+  },
+  {
     version: '0.15.0',
     date: '2026-12-12',
     title: 'Kassenbuch',

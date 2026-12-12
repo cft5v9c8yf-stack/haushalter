@@ -452,7 +452,7 @@ export function FixedCostsPage() {
           </div>
           <section className="card" aria-label="Darlehen und Raten">
             {loanList.map((l) => (
-              <LoanCard key={l.fixedCost.id} s={l} withStatement />
+              <LoanCard key={l.fixedCost.id} s={l} withStatement menu={menu(l.fixedCost)} />
             ))}
           </section>
         </>

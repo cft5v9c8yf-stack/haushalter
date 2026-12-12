@@ -1884,3 +1884,9 @@ textarea.input {
     padding-right: 3px;
   }
 }
+
+.loan-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
