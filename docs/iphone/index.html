@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Haushalter auf dem iPhone</title>
+<title>Haushalter auf iPhone und iPad</title>
 <meta name="claude:search" content="Ein iPhone-Rahmen, in dem die Vorschau des Haushaltsplaners Haushalter läuft, mit nachgebildeter iPhone-Tastatur. Man wählt das Modell und hell oder dunkel und bedient die App im Rahmen wie auf dem Telefon; bei Beträgen erscheint der Ziffernblock, bei Text die deutsche Tastatur. Auch: Gerätevorschau, Handy-Mockup, Simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -35,6 +35,8 @@ iframe{flex:1;width:100%;border:0;display:block;background:var(--sb-bg)}
 .se .phone{padding:60px 14px 70px}
 .se .phone::after{content:"";position:absolute;left:50%;bottom:10px;width:50px;height:50px;margin-left:-25px;border-radius:50%;box-shadow:inset 0 0 0 2px #3a3d44}
 .se .screen{border-radius:3px}
+.pad .island{display:none}.pad .status{padding:0 24px;font-size:14px}.pad .home{width:300px;margin-left:-150px}
+#turns[hidden]{display:none}
 .se .status{padding:0 12px;font-size:14px}
 footer{padding:6px 16px 10px;color:var(--muted);font-size:13px;text-align:center}
 @media (prefers-reduced-motion:no-preference){.phone{transition:transform .2s ease}.kb{transition:transform .25s ease}}
@@ -71,8 +73,9 @@ footer{padding:6px 16px 10px;color:var(--muted);font-size:13px;text-align:center
 </head>
 <body>
 <header>
-  <h1>Haushalter auf dem iPhone</h1>
+  <h1>Haushalter auf iPhone und iPad</h1>
   <div class="group" role="group" aria-label="Modell" id="models"></div>
+  <div class="group" role="group" aria-label="Ausrichtung" id="turns"></div>
   <div class="group" role="group" aria-label="Erscheinungsbild" id="themes"></div>
   <button type="button" class="plain" id="reload">Neu laden</button>
 </header>
@@ -110,6 +113,9 @@ footer{padding:6px 16px 10px;color:var(--muted);font-size:13px;text-align:center
     { id: '17', name: '17', w: 402, h: 874, top: 62, r: 60, bezel: 12 },
     { id: 'air', name: 'Air', w: 420, h: 912, top: 62, r: 62, bezel: 10 },
     { id: 'max', name: '17 Pro Max', w: 440, h: 956, top: 62, r: 62, bezel: 12 },
+    { id: 'mini', name: 'iPad mini', w: 744, h: 1133, top: 24, r: 38, bezel: 18, pad: true },
+    { id: 'ipad', name: 'iPad', w: 820, h: 1180, top: 24, r: 38, bezel: 20, pad: true },
+    { id: 'pro', name: 'iPad Pro 13″', w: 1032, h: 1376, top: 24, r: 40, bezel: 20, pad: true },
   ];
   const THEMES = [
     { id: 'auto', name: 'Automatisch' },
@@ -146,6 +152,12 @@ footer{padding:6px 16px 10px;color:var(--muted);font-size:13px;text-align:center
   let model = store.get('hh-iphone-model', '17');
   if (!MODELS.some((m) => m.id === model)) model = '17';
   let theme = store.get('hh-iphone-theme', 'auto');
+  // An iPad can be held across: width and height swap.
+  const TURNS = [
+    { id: 'hoch', name: 'Hoch' },
+    { id: 'quer', name: 'Quer' },
+  ];
+  let turn = store.get('hh-iphone-turn', 'hoch');
   const phone = document.getElementById('phone');
   const stage = document.getElementById('stage');
   const main = document.querySelector('main');
@@ -365,9 +377,10 @@ footer{padding:6px 16px 10px;color:var(--muted);font-size:13px;text-align:center
   // ------------------------------------------------------------ the phone
   const fit = () => {
     const m = MODELS.find((x) => x.id === model);
-    stage.className = 'stage' + (m.id === 'se' ? ' se' : '');
-    phone.style.setProperty('--w', m.w + 'px');
-    phone.style.setProperty('--h', m.h + 'px');
+    stage.className = 'stage' + (m.id === 'se' ? ' se' : '') + (m.pad ? ' pad' : '');
+    const across = m.pad && turn === 'quer';
+    phone.style.setProperty('--w', (across ? m.h : m.w) + 'px');
+    phone.style.setProperty('--h', (across ? m.w : m.h) + 'px');
     phone.style.setProperty('--top', m.top + 'px');
     phone.style.setProperty('--r', m.r + 'px');
     phone.style.setProperty('--bezel', m.bezel + 'px');
@@ -381,6 +394,9 @@ footer{padding:6px 16px 10px;color:var(--muted);font-size:13px;text-align:center
 
   const render = () => {
     buttons(document.getElementById('models'), MODELS, model, (id) => { model = id; store.set('hh-iphone-model', id); render(); });
+    const turns = document.getElementById('turns');
+    turns.hidden = !MODELS.find((x) => x.id === model).pad;
+    buttons(turns, TURNS, turn, (id) => { turn = id; store.set('hh-iphone-turn', id); render(); });
     buttons(document.getElementById('themes'), THEMES, theme, (id) => { theme = id; store.set('hh-iphone-theme', id); render(); });
     fit();
     paintTheme();

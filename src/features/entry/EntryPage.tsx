@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useToast } from '../../app/Toast';
 import { useAct } from '../../app/useAct';
+import { useEscape } from '../../app/useKeys';
 import { nowIso, useToday } from '../../app/useToday';
 import { useHousehold } from '../../data/StoreContext';
 import { addBooking, deleteBooking, restoreBooking, updateBooking, type BookingInput } from '../../domain/actions';
@@ -175,6 +176,7 @@ export function EntryPage() {
     if (idx > 0) void navigate(-1);
     else void navigate('/', { replace: true });
   };
+  useEscape(close);
   const head = (title: string | null, beside?: ReactNode) => (
     <div className="window-head">
       <button type="button" className="icon-btn" aria-label="Schließen" onClick={close}>

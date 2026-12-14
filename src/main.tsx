@@ -8,6 +8,7 @@ import '@fontsource/source-sans-3/latin-600.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/app.css';
+import './styles/wide.css';
 import { App } from './app/App';
 import { applyTheme, readTheme } from './app/theme';
 

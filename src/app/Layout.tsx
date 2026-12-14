@@ -4,10 +4,11 @@ import { Icon } from '../ui/Icons';
 import { HeadContext, type HeadSlots } from '../ui/PageHeader';
 import { DemoBanner } from '../demo/DemoBanner';
 import { UpdateBanner } from './UpdateBanner';
-import { inSection, SECTIONS } from './routes';
+import { inSection, isWide, SECTIONS } from './routes';
 import { useSettledViewport } from './useSettledViewport';
 import { useTyping } from './useTyping';
 import { useScrollAside } from './useScrollAside';
+import { useNewEntryKey } from './useKeys';
 import { SHOWS_EXAMPLE } from './preview';
 
 export function Layout() {
@@ -24,6 +25,7 @@ export function Layout() {
   useSettledViewport();
   useTyping();
   useScrollAside();
+  useNewEntryKey();
 
   // On a new page: back to the top, and focus where the page begins.
   useEffect(() => {
@@ -41,7 +43,7 @@ export function Layout() {
         Zum Inhalt
       </a>
       <HeadContext.Provider value={slots}>
-        <div className="wrap">
+        <div className={isWide(pathname) ? 'wrap wide' : 'wrap'}>
           <header className="top">
             <div className="top-row">
               <span className="top-back" ref={backRef} />

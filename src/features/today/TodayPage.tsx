@@ -96,123 +96,129 @@ export function TodayPage() {
           </Link>
         }
       />
-      <section className="card" aria-label="Noch in den Töpfen">
-        <div className="label-caps">Noch in den Töpfen</div>
-        <div className="big-sum">{formatEuro(restsTotal(h, month))}</div>
-        {tills}
-      </section>
+      {/* On the iPad the state of the month stands left, the pots right (0.16.0). */}
+      <div className="today-grid">
+        <div className="today-main">
+          <section className="card" aria-label="Noch in den Töpfen">
+            <div className="label-caps">Noch in den Töpfen</div>
+            <div className="big-sum">{formatEuro(restsTotal(h, month))}</div>
+            {tills}
+          </section>
 
-      {expectedStatus(h, month)
-        .filter((x) => x.state === 'open')
-        .map((x) => (
-          <Link key={x.item.id} to="/eintragen" state={{ expectedId: x.item.id }} className="row-card">
-            <IconDisc name="income" />
-            <span className="row-card-text">
-              <span className="row-card-title">
-                Erwartet: {x.item.note} · {formatEuroShort(x.item.amount)}
+          {expectedStatus(h, month)
+            .filter((x) => x.state === 'open')
+            .map((x) => (
+              <Link key={x.item.id} to="/eintragen" state={{ expectedId: x.item.id }} className="row-card">
+                <IconDisc name="income" />
+                <span className="row-card-text">
+                  <span className="row-card-title">
+                    Erwartet: {x.item.note} · {formatEuroShort(x.item.amount)}
+                  </span>
+                  <span className="row-card-line">Eintragen, wenn es eingegangen ist</span>
+                </span>
+                <span className="chev">
+                  <Icon name="chevronRight" plain />
+                </span>
+              </Link>
+            ))}
+
+          {today > lastDay(month.id) && (
+            <Link to="/monat" className="row-card">
+              <IconDisc name="month" />
+              <span className="row-card-text">
+                <span className="row-card-title">Der {monthName(addMonths(month.id, 1))} beginnt</span>
+                <span className="row-card-line">Den {monthName(month.id)} abschließen, dann mit Wort und Gebet planen</span>
               </span>
-              <span className="row-card-line">Eintragen, wenn es eingegangen ist</span>
-            </span>
-            <span className="chev">
-              <Icon name="chevronRight" plain />
-            </span>
-          </Link>
-        ))}
-
-      {today > lastDay(month.id) && (
-        <Link to="/monat" className="row-card">
-          <IconDisc name="month" />
-          <span className="row-card-text">
-            <span className="row-card-title">Der {monthName(addMonths(month.id, 1))} beginnt</span>
-            <span className="row-card-line">Den {monthName(month.id)} abschließen, dann mit Wort und Gebet planen</span>
-          </span>
-          <span className="chev">
-            <Icon name="chevronRight" plain />
-          </span>
-        </Link>
-      )}
-
-      {month.giving > 0 &&
-        (giving.given ? (
-          <div className="row-card">
-            <IconDisc name="heart" />
-            <span className="row-card-text">
-              <span className="row-card-title">Spenden · {formatEuroShort(giving.amount)}</span>
-              <span className="row-card-line">
-                {giving.booking
-                  ? `${giving.booking.date > today ? 'Wird am' : 'Am'} ${formatDayMonth(giving.booking.date)} zuerst gegeben`
-                  : 'Zuerst gegeben'}
+              <span className="chev">
+                <Icon name="chevronRight" plain />
               </span>
-            </span>
-            <span className="tick-done">
-              <Icon name="check" size={24} plain label="gegeben" />
-            </span>
-          </div>
-        ) : (
-          <div className="row-card">
-            <IconDisc name="heart" />
-            <span className="row-card-text">
-              <span className="row-card-title">Spenden · {formatEuroShort(month.giving)}</span>
-              <span className="row-card-line">Für {monthName(month.id)} noch nicht eingetragen</span>
-            </span>
-            <button type="button" className="btn small" onClick={() => void act((x) => giveNow(x, today, nowIso()), 'Als gegeben eingetragen')}>
-              Als gegeben eintragen
+            </Link>
+          )}
+
+          {month.giving > 0 &&
+            (giving.given ? (
+              <div className="row-card">
+                <IconDisc name="heart" />
+                <span className="row-card-text">
+                  <span className="row-card-title">Spenden · {formatEuroShort(giving.amount)}</span>
+                  <span className="row-card-line">
+                    {giving.booking
+                      ? `${giving.booking.date > today ? 'Wird am' : 'Am'} ${formatDayMonth(giving.booking.date)} zuerst gegeben`
+                      : 'Zuerst gegeben'}
+                  </span>
+                </span>
+                <span className="tick-done">
+                  <Icon name="check" size={24} plain label="gegeben" />
+                </span>
+              </div>
+            ) : (
+              <div className="row-card">
+                <IconDisc name="heart" />
+                <span className="row-card-text">
+                  <span className="row-card-title">Spenden · {formatEuroShort(month.giving)}</span>
+                  <span className="row-card-line">Für {monthName(month.id)} noch nicht eingetragen</span>
+                </span>
+                <button type="button" className="btn small" onClick={() => void act((x) => giveNow(x, today, nowIso()), 'Als gegeben eingetragen')}>
+                  Als gegeben eintragen
+                </button>
+              </div>
+            ))}
+
+          {openFixed.length > 0 && (
+            <Link to="/mehr/feste-kosten" className="row-card">
+              <IconDisc name="list" />
+              <span className="row-card-text">
+                <span className="row-card-title">
+                  {openFixed.length === 1 ? '1 Lastschrift' : `${openFixed.length} Lastschriften`}
+                  {days.length === 1 ? ` am ${days[0]}.` : ' offen'}
+                </span>
+                <span className="row-card-line">{formatEuro(openSum)} · bestätigen, wenn abgebucht</span>
+              </span>
+              <span className="chev">
+                <Icon name="chevronRight" plain />
+              </span>
+            </Link>
+          )}
+
+          {free > 0 && savingsPots(h).length > 0 && (
+            <button type="button" className="row-card" onClick={() => setFreeOpen(true)}>
+              <IconDisc name="income" />
+              <span className="row-card-text">
+                <span className="row-card-title">Noch nicht verteilt · {formatEuroShort(free)}</span>
+                <span className="row-card-line">Wird beim Abschluss verteilt, oder du legst es jetzt zurück.</span>
+              </span>
+              <span className="chev">
+                <Icon name="chevronRight" plain />
+              </span>
             </button>
-          </div>
-        ))}
-
-      {openFixed.length > 0 && (
-        <Link to="/mehr/feste-kosten" className="row-card">
-          <IconDisc name="list" />
-          <span className="row-card-text">
-            <span className="row-card-title">
-              {openFixed.length === 1 ? '1 Lastschrift' : `${openFixed.length} Lastschriften`}
-              {days.length === 1 ? ` am ${days[0]}.` : ' offen'}
-            </span>
-            <span className="row-card-line">{formatEuro(openSum)} · bestätigen, wenn abgebucht</span>
-          </span>
-          <span className="chev">
-            <Icon name="chevronRight" plain />
-          </span>
-        </Link>
-      )}
-
-      {free > 0 && savingsPots(h).length > 0 && (
-        <button type="button" className="row-card" onClick={() => setFreeOpen(true)}>
-          <IconDisc name="income" />
-          <span className="row-card-text">
-            <span className="row-card-title">Noch nicht verteilt · {formatEuroShort(free)}</span>
-            <span className="row-card-line">Wird beim Abschluss verteilt, oder du legst es jetzt zurück.</span>
-          </span>
-          <span className="chev">
-            <Icon name="chevronRight" plain />
-          </span>
-        </button>
-      )}
-      {free > 0 && savingsPots(h).length === 0 && (
-        <div className="row-card">
-          <IconDisc name="income" />
-          <span className="row-card-text">
-            <span className="row-card-title">Noch nicht verteilt · {formatEuroShort(free)}</span>
-            <span className="row-card-line">Wird beim Abschluss verteilt.</span>
-          </span>
+          )}
+          {free > 0 && savingsPots(h).length === 0 && (
+            <div className="row-card">
+              <IconDisc name="income" />
+              <span className="row-card-text">
+                <span className="row-card-title">Noch nicht verteilt · {formatEuroShort(free)}</span>
+                <span className="row-card-line">Wird beim Abschluss verteilt.</span>
+              </span>
+            </div>
+          )}
+          {free < 0 && (
+            <Link to="/toepfe" className="row-card">
+              <IconDisc name="info" />
+              <span className="row-card-text">
+                <span className="row-card-title">{formatEuroShort(-free)} mehr verplant, als da ist</span>
+                <span className="row-card-line">Gleich es aus einem Topf oder beim Abschluss aus.</span>
+              </span>
+              <span className="chev">
+                <Icon name="chevronRight" plain />
+              </span>
+            </Link>
+          )}
         </div>
-      )}
-      {free < 0 && (
-        <Link to="/toepfe" className="row-card">
-          <IconDisc name="info" />
-          <span className="row-card-text">
-            <span className="row-card-title">{formatEuroShort(-free)} mehr verplant, als da ist</span>
-            <span className="row-card-line">Gleich es aus einem Topf oder beim Abschluss aus.</span>
-          </span>
-          <span className="chev">
-            <Icon name="chevronRight" plain />
-          </span>
-        </Link>
-      )}
+        <div className="today-side">
+          <PotTiles month={month} pots={pots} />
+        </div>
+      </div>
       {freeOpen && <FreeSheet month={month} free={free} onClose={() => setFreeOpen(false)} />}
-
-      <PotTiles month={month} pots={pots} />
     </>
   );
 }

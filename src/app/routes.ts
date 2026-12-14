@@ -23,4 +23,11 @@ export function inSection(s: Section, pathname: string): boolean {
   return pathname === s.path || pathname.startsWith(`${s.path}/`);
 }
 
+/** Pages that use the full width of a wide screen (the iPad, 0.16.0); the rest keep a readable column. */
+const WIDE = [/^\/$/, /^\/woche$/, /^\/mehr\/kontostand\/[^/]+$/];
+
+export function isWide(pathname: string): boolean {
+  return WIDE.some((r) => r.test(pathname));
+}
+
 export const SETUP_PATH = '/einrichtung';

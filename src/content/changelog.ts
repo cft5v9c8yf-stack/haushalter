@@ -13,6 +13,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.16.0',
+    date: '2026-12-14',
+    title: 'Für das iPad',
+    changes: [
+      { area: 'iPad', text: 'Auf einem breiten Bildschirm stehen die Bereiche in einer Leiste am linken Rand. Sie bleibt stehen, auch wenn du blätterst oder schreibst.' },
+      { area: 'Heute', text: 'Im Querformat steht links, was noch in den Töpfen ist und was ansteht, rechts stehen die Töpfe und Ziele.' },
+      { area: 'Eintragen', text: 'Auf dem iPad öffnet sich das Eintragen als Fenster in der Mitte. Auch die Rückfragen und kleinen Fenster erscheinen in der Mitte, nicht am unteren Rand.' },
+      { area: 'Woche', text: 'Im Querformat steht die Woche als Kalender da: sieben Tage nebeneinander, jeder mit seinen Einträgen und seiner Summe aus den Töpfen. Heute ist hellblau umrandet.' },
+      { area: 'Kassenbuch', text: 'Im Querformat hat das Kassenbuch breite Spalten für die Beträge; der Zusatz steht neben der Beschreibung.' },
+      { area: 'Tastatur', text: 'Mit einer Tastatur öffnet die Taste N (oder Befehlstaste und N) das Eintragen, Esc schließt es wieder, die Eingabetaste trägt ein.' },
+    ],
+  },
+  {
     version: '0.15.10',
     date: '2026-12-12',
     title: 'Rückfragen in der App, Löschen mit Rückgängig',

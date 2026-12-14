@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 import { useToday } from '../../app/useToday';
+import { useWide } from '../../app/useWide';
 import { useHousehold } from '../../data/StoreContext';
 import { VERSES } from '../../content/verses';
 import { addDays, daysLeftInMonth, formatDayMonth, isoWeek, isValidIsoDate, monthName, monthOf, parseIsoDate, weekdayShort, weekRange } from '../../domain/dates';
@@ -61,8 +62,13 @@ export function bookingAmount(b: Booking): string {
   return formatEuro(b.amount);
 }
 
+/** Entered by hand in the open month: such an entry can be opened and changed. */
+function isEditable(h: Household, b: Booking): boolean {
+  return !b.fixedCostId && !b.giving && !b.adjustment && openMonth(h)?.id === b.month;
+}
+
 export function BookingRow({ h, b, withDay }: { h: Household; b: Booking; withDay?: 'weekday' | 'date' }) {
-  const editable = !b.fixedCostId && !b.giving && !b.adjustment && openMonth(h)?.id === b.month;
+  const editable = isEditable(h, b);
   const inner = (
     <>
       <span className="list-main">
@@ -78,6 +84,44 @@ export function BookingRow({ h, b, withDay }: { h: Household; b: Booking; withDa
     </Link>
   ) : (
     <div className="list-row">{inner}</div>
+  );
+}
+
+/** On a wide screen the week as a calendar: seven days side by side (0.16.0). */
+function WeekCalendar({ h, start, today, items }: { h: Household; start: string; today: string; items: Booking[] }) {
+  return (
+    <section className="week-cal" aria-label="Einträge der Woche">
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+        const d = addDays(start, i);
+        const list = items.filter((b) => b.date === d);
+        const spent = list.filter((b) => b.potId && !b.adjustment).reduce((a, b) => a + potOutflow(b), 0);
+        return (
+          <div key={d} className={d === today ? 'week-day is-today' : 'week-day'}>
+            <h3 className="week-day-head">
+              {weekdayShort(d)} <span className="num">{parseIsoDate(d).getDate()}.</span>
+            </h3>
+            {list.map((b) => {
+              const inner = (
+                <>
+                  <span className="week-entry-title">{bookingTitle(h, b)}</span>
+                  <span className="week-entry-amount num">{bookingAmount(b)}</span>
+                </>
+              );
+              return isEditable(h, b) ? (
+                <Link key={b.id} to={`/eintrag/${b.id}`} className="week-entry" title={bookingMeta(h, b)}>
+                  {inner}
+                </Link>
+              ) : (
+                <div key={b.id} className="week-entry" title={bookingMeta(h, b)}>
+                  {inner}
+                </div>
+              );
+            })}
+            {spent > 0 && <div className="week-day-sum num">{formatEuro(spent)}</div>}
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
@@ -97,6 +141,7 @@ export function WeekPage() {
   const inMonth = month && monthOf(today) === month.id;
   const rows = month ? potsOfMonth(h, month).filter((p) => !p.buffer && !p.archived) : [];
   const days = daysLeftInMonth(today);
+  const wide = useWide();
 
   return (
     <>
@@ -144,13 +189,19 @@ export function WeekPage() {
         <h2>{isThisWeek ? 'Diese Woche' : 'In dieser Woche'}</h2>
         <span className="sum">{formatEuro(spent)}</span>
       </div>
-      <section className="list" aria-label="Einträge der Woche">
-        {items.length === 0 && <p className="list-empty">In dieser Woche ist nichts eingetragen.</p>}
-        {items.map((b) => (
-          <BookingRow key={b.id} h={h} b={b} />
-        ))}
-      </section>
-      <p className="footnote">Die Summe zählt die Ausgaben aus den Töpfen; feste Kosten, Spende und Abheben stehen nur in der Liste.</p>
+      {wide ? (
+        <WeekCalendar h={h} start={start} today={today} items={[...items].reverse()} />
+      ) : (
+        <section className="list" aria-label="Einträge der Woche">
+          {items.length === 0 && <p className="list-empty">In dieser Woche ist nichts eingetragen.</p>}
+          {items.map((b) => (
+            <BookingRow key={b.id} h={h} b={b} />
+          ))}
+        </section>
+      )}
+      <p className="footnote">
+        Die Summe zählt die Ausgaben aus den Töpfen; feste Kosten, Spende und Abheben stehen nur {wide ? 'bei ihrem Tag' : 'in der Liste'}.
+      </p>
 
       <div className="button-row">
         <button type="button" className="btn" onClick={() => setParams({ tag: addDays(start, -7) })}>

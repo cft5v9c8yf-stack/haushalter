@@ -1,0 +1,188 @@
+/*
+ * The iPad (0.16.0): from 760 px the bar of sections becomes a rail on the left,
+ * which stays where it is while the page scrolls or a field is written in. Most
+ * pages keep a readable column; Heute, Woche, Monat and the cash book use the
+ * width (src/app/routes.ts, isWide).
+ */
+@media (min-width: 760px) {
+  :root {
+    --rail-width: 84px;
+    --rail-space: calc(var(--rail-width) + 24px);
+    --tabbar-height: 0px;
+  }
+  .wrap {
+    max-width: calc(720px + var(--rail-space));
+    padding-left: calc(var(--rail-space) + var(--gutter) + var(--safe-left));
+    padding-bottom: calc(var(--safe-bottom) + 48px);
+  }
+  .wrap.wide {
+    max-width: calc(1120px + var(--rail-space));
+  }
+
+  nav.tabs {
+    left: calc(12px + var(--safe-left));
+    right: auto;
+    top: 50%;
+    bottom: auto;
+    width: var(--rail-width);
+    max-width: none;
+    margin: 0;
+    border-radius: 28px;
+    transform: translateY(-50%);
+  }
+  /* The rail never steps aside: it covers neither the text nor the keyboard. */
+  html.is-scrolling nav.tabs,
+  html.is-typing nav.tabs {
+    transform: translateY(-50%);
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  nav.tabs ul {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  nav.tabs a {
+    padding: 9px 0 10px;
+    border-radius: 22px;
+  }
+}
+
+/* Heute in two columns: the state of the month left, the pots right. */
+@media (min-width: 1000px) {
+  .today-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .today-main {
+    position: sticky;
+    top: calc(var(--safe-top) + 12px);
+  }
+  .today-side > :first-child {
+    margin-top: 12px;
+  }
+}
+
+/* Eintragen as a window in the middle of the screen, the paper dimmed around it. */
+@media (min-width: 760px) {
+  body:has(.wrap.entry-window) {
+    background:
+      linear-gradient(rgba(20, 24, 32, 0.32), rgba(20, 24, 32, 0.32)) fixed,
+      var(--paper);
+  }
+  .wrap.entry-window {
+    min-height: 0;
+    max-width: 600px;
+    margin: max(48px, calc(var(--safe-top) + 24px)) auto 48px;
+    padding: 6px 28px 26px;
+    background: var(--paper);
+    border-radius: 22px;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.24),
+      0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  /* The dialogs open in the middle as well, not from the lower edge. */
+  .sheet-backdrop {
+    align-items: center;
+  }
+  .sheet {
+    max-width: 560px;
+    max-height: 86%;
+    border-radius: 22px;
+    padding: 18px 26px 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24);
+  }
+}
+
+/* Woche as a calendar: seven days side by side, Monday first. */
+.week-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.week-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 180px;
+  padding: 10px 8px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+}
+/* Today is marked with the sky of the rose, as everything current. */
+.week-day.is-today {
+  border-color: var(--sky);
+  box-shadow: inset 0 0 0 1px var(--sky);
+}
+.week-day-head {
+  margin: 0 0 2px;
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.week-day.is-today .week-day-head {
+  color: var(--ink);
+}
+.week-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 7px;
+  border-radius: 8px;
+  background: var(--warm-soft);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+a.week-entry:hover {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.week-entry-title {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.week-entry-amount {
+  font-weight: 600;
+}
+.week-day-sum {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.86rem;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* The cash book on the wide page: room for the amounts, the description takes the rest. */
+@media (min-width: 1000px) {
+  .cashbook {
+    table-layout: fixed;
+    font-size: 0.95rem;
+  }
+  .cashbook th {
+    font-size: 0.74rem;
+  }
+  .cashbook .nr {
+    width: 3rem;
+  }
+  .cashbook th:nth-child(2) {
+    width: 5.5rem;
+  }
+  .cashbook th.amt {
+    width: 8.5rem;
+  }
+  .cashbook td.what small {
+    display: inline;
+    margin-left: 6px;
+  }
+}
