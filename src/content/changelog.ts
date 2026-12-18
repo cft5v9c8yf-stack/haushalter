@@ -13,14 +13,6 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: '0.16.1',
-    date: '2026-12-18',
-    title: 'Das Symbol wie bei Henoch',
-    changes: [
-      { area: 'Haushalter', text: 'Das Symbol hat jetzt Henochs Bild: auf dunkelblauem Grund Bögen, Horizont und Weg, am Ende des Wegs das Haus in Gold. Damit das neue Symbol erscheint, die App in Safari öffnen, „Jetzt aktualisieren“ tippen und neu zum Home-Bildschirm hinzufügen; vorher eine Sicherung erstellen.' },
-    ],
-  },
-  {
     version: '0.16.0',
     date: '2026-12-14',
     title: 'Für das iPad',
