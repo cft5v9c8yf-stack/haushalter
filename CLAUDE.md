@@ -1,6 +1,6 @@
 # CLAUDE.md – Dauerhafte Regeln für „Haushalter"
 
-Haushalter ist ein christlicher Haushaltsplaner, nur für Andreas, nicht für die Öffentlichkeit. Er ist die Schwester-App von **Henoch** (Repository `cft5v9c8yf-stack/tagzeiten`); Technik, Design und Arbeitsweise kommen von dort. Diese Regeln gelten für jede Zeile Code und jeden Text in der App. Wenn eine Anforderung mit ihnen kollidiert: anhalten und fragen.
+Haushalter ist ein christlicher Haushaltsplaner. Er darf öffentlich genutzt werden (seit 18.12.2026; vorher nur für Andreas) und wird auf der Homepage henoch.app neben Henoch, Schreiber und Streiter vorgestellt. Er ist die Schwester-App von **Henoch** (Repository `cft5v9c8yf-stack/tagzeiten`); Technik, Design und Arbeitsweise kommen von dort. Diese Regeln gelten für jede Zeile Code und jeden Text in der App. Wenn eine Anforderung mit ihnen kollidiert: anhalten und fragen.
 
 ## Grundgedanke
 
