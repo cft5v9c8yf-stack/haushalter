@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.12',
+    date: '2026-12-19',
+    title: 'Eine eigene Adresse',
+    changes: [
+      { area: 'Haushalter', text: 'Haushalter wohnt jetzt unter haushalter.henoch.app, die Vorschau unter haushalter.henoch.app/vorschau/. Die alte Adresse leitet dorthin weiter. Deine Einträge ziehen nicht von selbst mit: vorher unter Mehr → Sichern eine Sicherung herunterladen, dann die App unter der neuen Adresse zum Home-Bildschirm hinzufügen und dort die Sicherung laden.' },
+    ],
+  },
+  {
     version: '0.15.11',
     date: '2026-12-18',
     title: 'Das Symbol wie bei Henoch',
