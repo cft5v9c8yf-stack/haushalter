@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.15.13',
+    date: '2026-12-19',
+    title: 'Das neue Symbol auch in der App',
+    changes: [
+      { area: 'Haushalter', text: 'Beim Einrichten und unter Mehr → Über Haushalter steht jetzt dasselbe Symbol wie auf dem Home-Bildschirm.' },
+    ],
+  },
+  {
     version: '0.15.12',
     date: '2026-12-19',
     title: 'Eine eigene Adresse',
