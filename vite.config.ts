@@ -5,9 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 import pkg from './package.json' with { type: 'json' };
 
-// Served from https://cft5v9c8yf-stack.github.io/haushalter/; BASE_PATH=/pfad/ builds for another path.
-const base = process.env.BASE_PATH ?? '/haushalter/';
-// The preview web app under /haushalter/vorschau/ (PREVIEW=1): own name, own database, the example household.
+// Served from the root (haushalter.henoch.app); BASE_PATH=/pfad/ builds for a sub-path.
+const base = process.env.BASE_PATH ?? '/';
+// The preview web app under /vorschau/ (PREVIEW=1): own name, own database, the example household.
 const preview = process.env.PREVIEW === '1';
 
 export default defineConfig(({ mode }) => ({
